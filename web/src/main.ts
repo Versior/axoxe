@@ -30,16 +30,15 @@ if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual'
 }
 
-// The timeline renders markdown immediately; both bootstrap tasks run in
-// parallel so the renderer is ready before the first row mounts.
-await Promise.all([
-  initStores().catch((e) => {
-    console.error('Failed to initialize stores:', e)
-  }),
-  preloadMarkdown().catch((e) => {
-    console.error('Failed to load the markdown renderer:', e)
-  }),
-])
+// Only init/user status gates routing. Markdown and settings decorate the
+// timeline after mount; a slow origin must not keep the whole SPA on the
+// startup screen.
+await initStores().catch((e) => {
+  console.error('Failed to initialize stores:', e)
+})
+void preloadMarkdown().catch((e) => {
+  console.error('Failed to load the markdown renderer:', e)
+})
 
 const settingStore = useSettingStore()
 const initStore = useInitStore()

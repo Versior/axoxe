@@ -18,7 +18,12 @@ export async function initStores() {
   await initStore.init()
   await userStore.init()
   if (initStore.initialized) {
-    await settingStore.init()
+    // Settings are needed to decorate the page, but they are not required to
+    // mount the timeline. Fetch them in the background so a slow origin or
+    // Cloudflare round trip cannot hold the whole SPA behind its loader.
+    void settingStore.init().catch((error) => {
+      console.error('Failed to initialize settings:', error)
+    })
   }
   editorStore.init()
 }
