@@ -122,4 +122,30 @@ describe('compressImage', () => {
     expect(out.type).toBe('image/webp')
     expect(out.name).toBe('big.webp')
   })
+
+  it('downscales oversized images beyond maxDimension while preserving aspect ratio', async () => {
+    const drawImage = vi.fn()
+    HTMLCanvasElement.prototype.getContext = vi.fn(
+      () => ({ drawImage }) as unknown as CanvasRenderingContext2D,
+    )
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 4000
+        naturalHeight = 3000
+        width = 4000
+        height = 3000
+        onload: (() => void) | null = null
+        onerror: (() => void) | null = null
+        set src(_v: string) {
+          queueMicrotask(() => this.onload?.())
+        }
+      },
+    )
+    mockToBlobOutput = { mime: 'image/webp', size: 120_000 }
+    const f = fakeFile('camera.png', 'image/png', 2 * 1024 * 1024)
+    const out = await compressImage(f)
+    expect(out.type).toBe('image/webp')
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 2560, 1920)
+  })
 })

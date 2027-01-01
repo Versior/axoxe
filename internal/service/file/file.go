@@ -381,6 +381,7 @@ func (s *FileService) DeleteFile(ctx context.Context, id string) error {
 				logUtil.Err(err),
 			)
 		}
+		removeThumbnailsForFile(fileRecord.ID)
 	}
 	return nil
 }

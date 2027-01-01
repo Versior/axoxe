@@ -30,6 +30,7 @@ type Service interface {
 	UpdateFileMeta(ctx context.Context, id string, dto commonModel.UpdateFileMetaDto) (commonModel.FileDto, error)
 	StreamFileByID(ctx *gin.Context, id string)
 	StreamFileByPath(ctx *gin.Context, query commonModel.FilePathStreamQueryDto)
+	ServeThumbnail(ctx *gin.Context, id string, requestedWidth int)
 	GetFilePresignURL(ctx context.Context, dto *commonModel.GetPresignURLDto) (commonModel.PresignDto, error)
 	CleanupOrphanFiles() error
 	ConfirmTempFiles(ctx context.Context, fileIDs []string) error

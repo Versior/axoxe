@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { getImageUrl, getHubImageUrl } from '@/utils/other'
+import { getImageUrl, getImageThumbUrl, getHubImageUrl } from '@/utils/other'
 import { ImageLayout } from '@/enums/enums'
 import { useI18n } from 'vue-i18n'
 import { usePhotoSwipeGallery } from './composables/usePhotoSwipeGallery'
@@ -100,15 +100,23 @@ const layoutValue = computed(() =>
   isValidLayout(props.layout) ? props.layout : ImageLayout.WATERFALL,
 )
 const loadedImages = ref<Record<string, boolean>>({})
-const resolvedSrcs = computed(() =>
+const originalSrcs = computed(() =>
   images.value.map((image) =>
     props.baseUrl ? getHubImageUrl(image, props.baseUrl) : getImageUrl(image),
   ),
 )
+const thumbWidth = computed(() => {
+  if (layoutValue.value === ImageLayout.GRID) return 480
+  if (images.value.length === 1 || layoutValue.value === ImageLayout.CAROUSEL) return 1200
+  return 800
+})
+const resolvedSrcs = computed(() =>
+  images.value.map((image) => getImageThumbUrl(image, thumbWidth.value, props.baseUrl)),
+)
 
 const galleryItems = computed(() =>
   images.value.map((image, idx) => ({
-    src: resolvedSrcs.value[idx] || '',
+    src: originalSrcs.value[idx] || '',
     width: image.width,
     height: image.height,
     alt: getAlt(idx),

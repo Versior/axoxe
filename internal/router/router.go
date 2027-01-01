@@ -42,6 +42,12 @@ func SetupRouter(r *gin.Engine, h *handler.Bundle, mwDeps *middleware.Deps) {
 	api := setupHumaAPI(r, mwDeps.Limiter)
 
 	revoker := revokerOf(mwDeps)
+	r.GET(
+		"/api/file/:id/thumb",
+		middleware.OptionalAuth(revoker),
+		middleware.StaticFileSecurity(),
+		h.FileHandler.ServeThumbnail,
+	)
 	setupResourceRoutes(groups, h)
 	setupConnectV1Routes(groups, h)
 	setupAuthRoutes(groups, h)

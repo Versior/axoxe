@@ -3,13 +3,15 @@
 
 import { isSafari } from '@/utils/other'
 
-const DEFAULT_CONVERT_SIZE = 5 * 1024 * 1024
-const DEFAULT_QUALITY = 0.6
+const DEFAULT_CONVERT_SIZE = 200 * 1024
+const DEFAULT_QUALITY = 0.82
+const DEFAULT_MAX_DIMENSION = 2560
 const DEFAULT_CONVERT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 export interface CompressOptions {
   quality?: number
   convertSize?: number
+  maxDimension?: number
   outputMimeType?: string
   convertTypes?: string[]
 }
@@ -39,23 +41,40 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-async function reencodeViaCanvas(file: File, mime: string, quality: number): Promise<Blob> {
+async function reencodeViaCanvas(
+  file: File,
+  mime: string,
+  quality: number,
+  maxDimension: number,
+): Promise<{ blob: Blob; resized: boolean }> {
   const url = URL.createObjectURL(file)
   try {
     const img = await loadImage(url)
+    const srcW = img.naturalWidth || img.width
+    const srcH = img.naturalHeight || img.height
+    let dstW = srcW
+    let dstH = srcH
+    let resized = false
+    if (maxDimension > 0 && Math.max(srcW, srcH) > maxDimension) {
+      const scale = maxDimension / Math.max(srcW, srcH)
+      dstW = Math.max(1, Math.round(srcW * scale))
+      dstH = Math.max(1, Math.round(srcH * scale))
+      resized = true
+    }
     const canvas = document.createElement('canvas')
-    canvas.width = img.naturalWidth || img.width
-    canvas.height = img.naturalHeight || img.height
+    canvas.width = dstW
+    canvas.height = dstH
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('canvas 2d context unavailable')
-    ctx.drawImage(img, 0, 0)
-    return await new Promise<Blob>((resolve, reject) => {
+    ctx.drawImage(img, 0, 0, dstW, dstH)
+    const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error('canvas.toBlob returned null'))),
+        (b) => (b ? resolve(b) : reject(new Error('canvas.toBlob returned null'))),
         mime,
         quality,
       )
     })
+    return { blob, resized }
   } finally {
     URL.revokeObjectURL(url)
   }
@@ -64,6 +83,7 @@ async function reencodeViaCanvas(file: File, mime: string, quality: number): Pro
 export async function compressImage(file: File, opts: CompressOptions = {}): Promise<File> {
   const quality = opts.quality ?? DEFAULT_QUALITY
   const convertSize = opts.convertSize ?? DEFAULT_CONVERT_SIZE
+  const maxDimension = opts.maxDimension ?? DEFAULT_MAX_DIMENSION
   const convertTypes = opts.convertTypes ?? DEFAULT_CONVERT_TYPES
   const outputMimeType = opts.outputMimeType ?? (isSafari() ? 'image/jpeg' : 'image/webp')
 
@@ -72,9 +92,9 @@ export async function compressImage(file: File, opts: CompressOptions = {}): Pro
   }
 
   const targetMime = file.size >= convertSize ? outputMimeType : file.type
-  const blob = await reencodeViaCanvas(file, targetMime, quality)
+  const { blob, resized } = await reencodeViaCanvas(file, targetMime, quality, maxDimension)
 
-  if (blob.size >= file.size && targetMime === file.type) {
+  if (blob.size >= file.size && targetMime === file.type && !resized) {
     return file
   }
 

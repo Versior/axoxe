@@ -42,6 +42,24 @@ export const getFileToAddUrl = (file: App.Api.AXOXE.FileToAdd) => resolveFileUrl
 export const getImageUrl = (image: App.Api.AXOXE.FileObject) => getFileUrl(image)
 export const getImageToAddUrl = (image: App.Api.AXOXE.FileToAdd) => getFileToAddUrl(image)
 
+const NON_THUMB_IMAGE_EXT_REGEX = /\.(gif|svg|ico)(\?.*)?$/i
+
+export const getImageThumbUrl = (
+  image: App.Api.AXOXE.FileObject,
+  width = 800,
+  baseUrl?: string,
+) => {
+  if (baseUrl) return getHubImageUrl(image, baseUrl)
+  const fallback = getImageUrl(image)
+  const id = String(image.id ?? '').trim()
+  if (!id || image.storage_type === 'external') return fallback
+  const ct = String(image.content_type ?? '').toLowerCase()
+  if (ct === 'image/gif' || ct === 'image/svg+xml' || ct === 'image/x-icon') return fallback
+  if (NON_THUMB_IMAGE_EXT_REGEX.test(String(image.url ?? ''))) return fallback
+  const thumbPath = `/api/file/${encodeURIComponent(id)}/thumb?w=${width}`
+  return defaultServiceBaseUrl ? joinBaseAndPath(defaultServiceBaseUrl, thumbPath) : thumbPath
+}
+
 export const formatDateTime = (dateInput: string | number | null | undefined) => {
   const ms = timeValueToMs(dateInput)
   if (ms <= 0) return ''

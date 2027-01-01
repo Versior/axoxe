@@ -10,7 +10,7 @@
     <div class="gallery-image-frame" :class="frameClass" :style="frameStyle">
       <div v-if="!loaded" class="image-skeleton" aria-hidden="true"></div>
       <img
-        :src="src"
+        :src="effectiveSrc"
         :alt="alt"
         :width="image.width || undefined"
         :height="image.height || undefined"
@@ -20,7 +20,7 @@
         class="echoimg"
         :class="[imgClass, loaded ? 'opacity-100' : 'opacity-0']"
         @load="$emit('load')"
-        @error="$emit('error')"
+        @error="handleImageError"
       />
       <EchoLivePhoto
         v-if="image.live_video_url"
@@ -33,7 +33,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { getImageUrl } from '@/utils/other'
 import EchoLivePhoto from '../../livephoto/EchoLivePhoto.vue'
 
 const emit = defineEmits<{
@@ -66,6 +67,29 @@ const props = withDefaults(
 )
 
 const effectiveLoading = computed(() => (props.priority ? 'eager' : props.loading))
+const fallbackToOriginal = ref(false)
+const originalUrl = computed(() => getImageUrl(props.image))
+const effectiveSrc = computed(() => (fallbackToOriginal.value ? originalUrl.value : props.src))
+
+watch(
+  () => props.src,
+  () => {
+    fallbackToOriginal.value = false
+  },
+)
+
+const handleImageError = () => {
+  if (
+    !fallbackToOriginal.value &&
+    props.src.includes('/thumb') &&
+    originalUrl.value &&
+    originalUrl.value !== props.src
+  ) {
+    fallbackToOriginal.value = true
+    return
+  }
+  emit('error')
+}
 
 const handleClick = (event: MouseEvent) => {
   const sourceElement = event.currentTarget

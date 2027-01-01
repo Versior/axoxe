@@ -109,67 +109,42 @@
           :tooltip="t('editor.exitUpdateMode')"
         />
       </div>
-      <Popover
+      <div
         v-if="currentMode !== Mode.Panel && currentMode !== Mode.TagManage"
         class="editor-actions__publish"
       >
-        <div class="editor-actions__publish-group">
-          <button
-            type="button"
-            :aria-label="publishTriggerTooltip"
-            :disabled="isSubmitting"
-            :class="[
-              'editor-actions__publish-main',
-              isSubmitting ? 'cursor-not-allowed opacity-70' : '',
-            ]"
-            @click="handleDirectPublish"
-          >
-            <Private v-if="activePrivacy" class="w-3.5 h-3.5" />
-            <Public v-else class="w-3.5 h-3.5" />
-            <span>{{ publishTriggerTooltip }}</span>
-          </button>
-          <PopoverButton
-            :aria-label="t('editor.switchPublishVisibility')"
-            :disabled="isSubmitting"
-            :class="[
-              'editor-actions__publish-caret',
-              isSubmitting ? 'cursor-not-allowed opacity-70' : '',
-            ]"
-          >
-            <span aria-hidden="true">▾</span>
-          </PopoverButton>
-        </div>
-
-        <transition
-          enter-active-class="transition duration-150 ease-out"
-          enter-from-class="opacity-0 -translate-y-1"
-          enter-to-class="opacity-100 translate-y-0"
-          leave-active-class="transition duration-100 ease-in"
-          leave-from-class="opacity-100 translate-y-0"
-          leave-to-class="opacity-0 -translate-y-1"
+        <button
+          type="button"
+          :aria-label="t('editor.switchPublishVisibility')"
+          :title="t('editor.switchPublishVisibility')"
+          :disabled="isSubmitting"
+          :class="[
+            'editor-actions__visibility',
+            activePrivacy ? 'is-private' : '',
+            isSubmitting ? 'cursor-not-allowed opacity-70' : '',
+          ]"
+          @click="toggleVisibility"
         >
-          <PopoverPanel v-slot="{ close }" class="editor-actions__publish-panel">
-            <button
-              type="button"
-              class="editor-actions__publish-option"
-              :class="{ 'is-selected': !activePrivacy }"
-              @click="handlePublishWithPrivacy(false, close)"
-            >
-              <Public class="editor-actions__publish-option-icon" />
-              <span>{{ t('editor.publishEchoPublic') }}</span>
-            </button>
-            <button
-              type="button"
-              class="editor-actions__publish-option"
-              :class="{ 'is-selected': activePrivacy }"
-              @click="handlePublishWithPrivacy(true, close)"
-            >
-              <Private class="editor-actions__publish-option-icon" />
-              <span>{{ t('editor.publishEchoPrivate') }}</span>
-            </button>
-          </PopoverPanel>
-        </transition>
-      </Popover>
+          <Private v-if="activePrivacy" class="w-3.5 h-3.5" />
+          <Public v-else class="w-3.5 h-3.5" />
+          <span>{{
+            activePrivacy ? t('editor.publishEchoPrivate') : t('editor.publishEchoPublic')
+          }}</span>
+        </button>
+
+        <button
+          type="button"
+          :aria-label="publishTriggerTooltip"
+          :disabled="isSubmitting"
+          :class="[
+            'editor-actions__publish-main',
+            isSubmitting ? 'cursor-not-allowed opacity-70' : '',
+          ]"
+          @click="handleDirectPublish"
+        >
+          <span>{{ publishTriggerTooltip }}</span>
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -255,22 +230,21 @@ const activePrivacy = computed(() =>
   isUpdateMode.value ? Boolean(echoToAdd.value.private) : defaultPrivate.value,
 )
 
+const toggleVisibility = () => {
+  if (isSubmitting.value) return
+  const next = !activePrivacy.value
+  if (!isUpdateMode.value) {
+    editorStore.setDefaultPrivate(next)
+  } else {
+    echoToAdd.value.private = next
+  }
+}
+
 const handleDirectPublish = () => {
   if (isSubmitting.value) return
   if (!isUpdateMode.value) {
     echoToAdd.value.private = defaultPrivate.value
   }
-  editorStore.handleAddOrUpdate()
-}
-
-const handlePublishWithPrivacy = (isPrivate: boolean, close: () => void) => {
-  if (isSubmitting.value) return
-  if (!isUpdateMode.value) {
-    editorStore.setDefaultPrivate(isPrivate)
-  } else {
-    echoToAdd.value.private = isPrivate
-  }
-  close()
   editorStore.handleAddOrUpdate()
 }
 
@@ -376,47 +350,60 @@ const goToTagManager = () => {
   font-size: 0.7rem;
 }
 
-.editor-actions :deep(.editor-actions__publish-group) {
-  display: inline-flex;
-  align-items: stretch;
-  border-radius: 0.35rem;
-  overflow: hidden;
-  background: var(--color-accent);
-  color: var(--color-bg-surface);
-}
-
-.editor-actions :deep(.editor-actions__publish-main),
-.editor-actions :deep(.editor-actions__publish-caret) {
+.editor-actions__visibility {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   min-height: 2rem;
-  border: 0;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.35rem;
   background: transparent;
-  color: inherit;
-  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
-.editor-actions :deep(.editor-actions__publish-main) {
-  padding: 0.35rem 0.65rem;
+.editor-actions__visibility:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-bg-muted);
 }
 
-.editor-actions :deep(.editor-actions__publish-caret) {
-  padding: 0.35rem 0.45rem;
-  border-left: 1px solid rgb(255 255 255 / 22%);
+.editor-actions__visibility.is-private {
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border-subtle));
+  background: var(--color-accent-soft);
+  font-weight: 600;
 }
 
-.editor-actions :deep(.editor-actions__publish-main:hover:not(:disabled)),
-.editor-actions :deep(.editor-actions__publish-caret:hover:not(:disabled)) {
-  background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+.editor-actions__publish-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.35rem 0.85rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: var(--color-accent);
+  color: var(--color-bg-surface);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.editor-actions__publish-main:hover:not(:disabled) {
+  opacity: 0.9;
 }
 
 .editor-actions :deep(.editor-actions__tag-trigger:focus-visible),
-.editor-actions :deep(.editor-actions__publish-main:focus-visible),
-.editor-actions :deep(.editor-actions__publish-caret:focus-visible) {
+.editor-actions__visibility:focus-visible,
+.editor-actions__publish-main:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
@@ -610,58 +597,9 @@ const goToTagManager = () => {
 }
 
 .editor-actions__publish {
-  position: relative;
-  flex: 0 0 auto;
-  isolation: isolate;
-}
-
-.editor-actions__publish-panel {
-  position: absolute;
-  z-index: 100;
-  top: calc(100% + 0.4rem);
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 11rem;
-  padding: 0.4rem;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--color-border-subtle);
-  background: var(--md-editor-mini-bg);
-  box-shadow: var(--md-editor-mini-shell-shadow);
-}
-
-.editor-actions__publish-option {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: var(--radius-xs);
-  border: none;
-  background: transparent;
-  color: var(--color-text-primary);
-  font-size: 0.8rem;
-  line-height: 1.3;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.editor-actions__publish-option:hover {
-  background: var(--md-editor-actions-hover-bg);
-  color: var(--color-text-primary);
-}
-
-.editor-actions__publish-option.is-selected {
-  color: var(--color-accent);
-  font-weight: 600;
-}
-
-.editor-actions__publish-option-icon {
-  width: 1rem;
-  height: 1rem;
+  gap: 0.4rem;
   flex: 0 0 auto;
 }
 
@@ -679,10 +617,6 @@ const goToTagManager = () => {
     right: 0.35rem;
     width: auto;
     max-width: none;
-  }
-
-  .editor-actions__publish-panel {
-    right: 0.35rem;
   }
 }
 </style>

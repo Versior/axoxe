@@ -1,235 +1,266 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- Copyright (C) 2025-2026 lin-snow -->
 <template>
-  <section class="meting-manager">
-    <div class="meting-header">
-      <div class="meting-title-group">
-        <h2 class="font-semibold text-[var(--color-text-secondary)] leading-5">
-          {{ t('systemSetting.metingApi') }}
-        </h2>
-        <span class="meting-mode-pill" :class="{ 'is-custom': isCustomized }">
-          {{
-            isCustomized
-              ? t('systemSetting.metingCustomCount', { count: activeEndpoints.length })
-              : t('systemSetting.metingApiAuto')
-          }}
-        </span>
-        <span v-if="probeSummary" class="meting-summary-pill" :class="probeSummary.tone">
-          {{ probeSummary.label }}
-        </span>
-      </div>
+  <div class="meting-field">
+    <div
+      class="flex flex-row items-center justify-start text-[var(--color-text-secondary)] gap-2 mb-1"
+    >
+      <h2 class="font-semibold min-w-28 md:min-w-32 shrink-0 break-words leading-5">
+        {{ t('systemSetting.metingApi') }}:
+      </h2>
 
-      <div class="meting-actions">
-        <BaseButton
-          type="button"
-          class="meting-btn"
-          :disabled="checkingAll || saving || activeEndpoints.length === 0"
-          @click="handleCheckAll"
-        >
-          {{ checkingAll ? t('systemSetting.metingChecking') : t('systemSetting.metingCheckAll') }}
-        </BaseButton>
-        <BaseButton
-          type="button"
-          class="meting-btn"
-          :disabled="saving || activeEndpoints.length >= MAX_ENDPOINTS"
-          @click="openAddForm"
-        >
-          {{ t('systemSetting.metingAdd') }}
-        </BaseButton>
-        <BaseButton
-          v-if="isCustomized"
-          type="button"
-          class="meting-btn"
-          :disabled="saving || checkingAll"
-          @click="handleResetDefaults"
-        >
-          {{ t('systemSetting.metingResetDefault') }}
-        </BaseButton>
-      </div>
-    </div>
+      <div class="meting-summary-bar">
+        <div class="meting-summary-main">
+          <span
+            v-if="probeSummary"
+            class="meting-dot"
+            :class="probeSummary.tone"
+            aria-hidden="true"
+          ></span>
+          <span class="meting-primary-url" :title="primaryEndpoint">
+            {{ primaryEndpointDisplay }}
+          </span>
+          <span class="meting-meta-pill" :class="{ 'is-custom': isCustomized }">
+            {{
+              isCustomized
+                ? t('systemSetting.metingCustomCount', { count: activeEndpoints.length })
+                : t('systemSetting.metingDefaultCount', { count: activeEndpoints.length })
+            }}
+          </span>
+          <span v-if="probeSummary" class="meting-meta-pill" :class="probeSummary.tone">
+            {{ probeSummary.label }}
+          </span>
+        </div>
 
-    <p class="text-xs text-[var(--color-text-muted)] mb-2">
-      {{ t('systemSetting.metingApiHint') }}
-    </p>
-
-    <div v-if="adding" class="meting-inline-form">
-      <BaseInput
-        v-model="addUrl"
-        type="text"
-        :placeholder="t('systemSetting.metingApiPlaceholder')"
-        class="w-full py-1!"
-        @keyup.enter="handleAddEndpoint(true)"
-      />
-      <div class="meting-inline-actions">
-        <BaseButton
-          type="button"
-          class="meting-btn is-accent"
-          :disabled="saving || addingChecking || !addUrl.trim()"
-          @click="handleAddEndpoint(true)"
-        >
-          {{
-            addingChecking ? t('systemSetting.metingChecking') : t('systemSetting.metingTestAndAdd')
-          }}
-        </BaseButton>
-        <BaseButton
-          type="button"
-          class="meting-btn"
-          :disabled="saving || addingChecking || !addUrl.trim()"
-          @click="handleAddEndpoint(false)"
-        >
-          {{ t('systemSetting.metingSaveDirect') }}
-        </BaseButton>
-        <BaseButton
-          type="button"
-          class="meting-btn"
-          :disabled="saving || addingChecking"
-          @click="closeAddForm"
-        >
-          {{ t('commonUi.cancel') }}
-        </BaseButton>
+        <div class="meting-summary-actions">
+          <button
+            type="button"
+            class="meting-inline-btn"
+            :disabled="checkingAll || saving || activeEndpoints.length === 0"
+            @click="handleQuickCheck"
+          >
+            {{
+              checkingAll ? t('systemSetting.metingChecking') : t('systemSetting.metingCheckAll')
+            }}
+          </button>
+          <button
+            type="button"
+            class="meting-inline-btn"
+            :class="{ 'is-active': expanded }"
+            @click="expanded = !expanded"
+          >
+            {{ expanded ? t('systemSetting.metingCollapse') : t('systemSetting.metingManage') }}
+          </button>
+        </div>
       </div>
     </div>
 
-    <ul class="meting-list">
-      <li
-        v-for="(endpoint, index) in activeEndpoints"
-        :key="`${index}-${endpoint}`"
-        class="meting-row"
-        :class="rowStatusClass(endpoint)"
-      >
-        <div class="meting-row-main">
-          <div class="meting-row-url">
-            <span class="meting-rank-badge" :class="{ 'is-primary': index === 0 }">
-              {{
-                index === 0
-                  ? t('systemSetting.metingPrimary')
-                  : t('systemSetting.metingBackup', { index: index + 1 })
-              }}
-            </span>
-            <span v-if="!isCustomized" class="meting-default-tag">
-              {{ t('systemSetting.metingBuiltIn') }}
-            </span>
-            <code class="meting-url-code" :title="endpoint">{{ endpoint }}</code>
+    <div v-if="expanded" class="meting-drawer">
+      <div class="meting-drawer-top">
+        <p class="meting-drawer-hint">
+          {{ isCustomized ? t('systemSetting.metingApiHint') : t('systemSetting.metingApiAuto') }}
+        </p>
+        <div class="meting-drawer-toolbar">
+          <button
+            type="button"
+            class="meting-inline-btn"
+            :disabled="saving || activeEndpoints.length >= MAX_ENDPOINTS"
+            @click="openAddForm"
+          >
+            + {{ t('systemSetting.metingAdd') }}
+          </button>
+          <button
+            v-if="isCustomized"
+            type="button"
+            class="meting-inline-btn"
+            :disabled="saving || checkingAll"
+            @click="handleResetDefaults"
+          >
+            {{ t('systemSetting.metingResetDefault') }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="adding" class="meting-editor-bar">
+        <BaseInput
+          v-model="addUrl"
+          type="text"
+          :placeholder="t('systemSetting.metingApiPlaceholder')"
+          class="w-full py-1!"
+          @keyup.enter="handleAddEndpoint(true)"
+        />
+        <div class="meting-editor-actions">
+          <button
+            type="button"
+            class="meting-inline-btn is-accent"
+            :disabled="saving || addingChecking || !addUrl.trim()"
+            @click="handleAddEndpoint(true)"
+          >
+            {{
+              addingChecking
+                ? t('systemSetting.metingChecking')
+                : t('systemSetting.metingTestAndAdd')
+            }}
+          </button>
+          <button
+            type="button"
+            class="meting-inline-btn"
+            :disabled="saving || addingChecking || !addUrl.trim()"
+            @click="handleAddEndpoint(false)"
+          >
+            {{ t('systemSetting.metingSaveDirect') }}
+          </button>
+          <button
+            type="button"
+            class="meting-inline-btn"
+            :disabled="saving || addingChecking"
+            @click="closeAddForm"
+          >
+            {{ t('commonUi.cancel') }}
+          </button>
+        </div>
+      </div>
+
+      <ul class="meting-list">
+        <li
+          v-for="(endpoint, index) in activeEndpoints"
+          :key="`${index}-${endpoint}`"
+          class="meting-row"
+          :class="rowStatusClass(endpoint)"
+        >
+          <div class="meting-row-line">
+            <div class="meting-row-left">
+              <span
+                class="meting-dot"
+                :class="dotClass(probeMap[endpoint])"
+                :title="probeMap[endpoint] ? formatStatusBadge(probeMap[endpoint]!) : ''"
+                aria-hidden="true"
+              ></span>
+              <span class="meting-index" :class="{ 'is-primary': index === 0 }">
+                {{ index === 0 ? t('systemSetting.metingPrimary') : `#${index + 1}` }}
+              </span>
+              <code class="meting-url-code" :title="endpoint">{{ endpoint }}</code>
+            </div>
+
+            <div class="meting-row-ops">
+              <span
+                v-if="probeMap[endpoint]"
+                class="meting-status-text"
+                :class="statusBadgeClass(probeMap[endpoint]!)"
+              >
+                {{ formatStatusBadge(probeMap[endpoint]!) }}
+              </span>
+              <button
+                type="button"
+                class="meting-op-btn"
+                :disabled="checkingEndpoint === endpoint || checkingAll || saving"
+                @click="handleCheckSingle(endpoint)"
+              >
+                {{
+                  checkingEndpoint === endpoint
+                    ? t('systemSetting.metingChecking')
+                    : t('systemSetting.metingTestOne')
+                }}
+              </button>
+              <button
+                type="button"
+                class="meting-op-btn"
+                :class="{ 'is-danger-highlight': probeMap[endpoint] && !probeMap[endpoint]!.ok }"
+                :disabled="saving"
+                @click="startReplace(index, endpoint)"
+              >
+                {{ t('systemSetting.metingReplace') }}
+              </button>
+              <button
+                v-if="index > 0"
+                type="button"
+                class="meting-op-btn"
+                :disabled="saving"
+                @click="handleSetPrimary(index)"
+              >
+                {{ t('systemSetting.metingSetPrimary') }}
+              </button>
+              <button
+                v-if="activeEndpoints.length > 1 || isCustomized"
+                type="button"
+                class="meting-op-btn is-muted-danger"
+                :disabled="saving"
+                @click="handleRemove(index)"
+              >
+                {{ t('commonUi.delete') }}
+              </button>
+            </div>
           </div>
 
-          <div class="meting-row-controls">
+          <div v-if="probeMap[endpoint]" class="meting-platform-line">
             <span
-              v-if="probeMap[endpoint]"
-              class="meting-status-badge"
-              :class="statusBadgeClass(probeMap[endpoint]!)"
+              class="meting-platform-item"
+              :class="probeMap[endpoint]!.netease.ok ? 'is-ok' : 'is-fail'"
+              :title="platformTooltip(probeMap[endpoint]!.netease)"
             >
-              {{ formatStatusBadge(probeMap[endpoint]!) }}
+              {{ t('systemSetting.metingNetease') }}:
+              {{ formatPlatformSummary(probeMap[endpoint]!.netease) }}
             </span>
-            <button
-              type="button"
-              class="meting-link-btn"
-              :disabled="checkingEndpoint === endpoint || checkingAll || saving"
-              @click="handleCheckSingle(endpoint)"
+            <span class="meting-sep" aria-hidden="true">·</span>
+            <span
+              class="meting-platform-item"
+              :class="probeMap[endpoint]!.tencent.ok ? 'is-ok' : 'is-fail'"
+              :title="platformTooltip(probeMap[endpoint]!.tencent)"
             >
-              {{
-                checkingEndpoint === endpoint
-                  ? t('systemSetting.metingChecking')
-                  : t('systemSetting.metingTestOne')
-              }}
-            </button>
-            <button
-              type="button"
-              class="meting-link-btn"
-              :class="{ 'is-danger-highlight': probeMap[endpoint] && !probeMap[endpoint]!.ok }"
-              :disabled="saving"
-              @click="startReplace(index, endpoint)"
-            >
-              {{ t('systemSetting.metingReplace') }}
-            </button>
-            <button
-              v-if="index > 0"
-              type="button"
-              class="meting-link-btn"
-              :disabled="saving"
-              @click="handleSetPrimary(index)"
-            >
-              {{ t('systemSetting.metingSetPrimary') }}
-            </button>
-            <button
-              v-if="activeEndpoints.length > 1 || isCustomized"
-              type="button"
-              class="meting-link-btn is-muted-danger"
-              :disabled="saving"
-              @click="handleRemove(index)"
-            >
-              {{ t('commonUi.delete') }}
-            </button>
+              {{ t('systemSetting.metingTencent') }}:
+              {{ formatPlatformSummary(probeMap[endpoint]!.tencent) }}
+            </span>
           </div>
-        </div>
 
-        <div v-if="probeMap[endpoint]" class="meting-platforms">
-          <span
-            class="meting-platform-chip"
-            :class="probeMap[endpoint]!.netease.ok ? 'is-ok' : 'is-fail'"
-            :title="platformTooltip(probeMap[endpoint]!.netease)"
-          >
-            {{ t('systemSetting.metingNetease') }}:
-            {{ formatPlatformSummary(probeMap[endpoint]!.netease) }}
-          </span>
-          <span
-            class="meting-platform-chip"
-            :class="probeMap[endpoint]!.tencent.ok ? 'is-ok' : 'is-fail'"
-            :title="platformTooltip(probeMap[endpoint]!.tencent)"
-          >
-            {{ t('systemSetting.metingTencent') }}:
-            {{ formatPlatformSummary(probeMap[endpoint]!.tencent) }}
-          </span>
-        </div>
-
-        <div v-if="replacingIndex === index" class="meting-inline-form is-replace">
-          <BaseInput
-            v-model="replaceUrl"
-            type="text"
-            :placeholder="t('systemSetting.metingReplacePlaceholder')"
-            class="w-full py-1!"
-            @keyup.enter="handleConfirmReplace(index, true)"
-          />
-          <div class="meting-inline-actions">
-            <BaseButton
-              type="button"
-              class="meting-btn is-accent"
-              :disabled="saving || replacingChecking || !replaceUrl.trim()"
-              @click="handleConfirmReplace(index, true)"
-            >
-              {{
-                replacingChecking
-                  ? t('systemSetting.metingChecking')
-                  : t('systemSetting.metingTestAndReplace')
-              }}
-            </BaseButton>
-            <BaseButton
-              type="button"
-              class="meting-btn"
-              :disabled="saving || replacingChecking || !replaceUrl.trim()"
-              @click="handleConfirmReplace(index, false)"
-            >
-              {{ t('systemSetting.metingSaveDirect') }}
-            </BaseButton>
-            <BaseButton
-              type="button"
-              class="meting-btn"
-              :disabled="saving || replacingChecking"
-              @click="cancelReplace"
-            >
-              {{ t('commonUi.cancel') }}
-            </BaseButton>
+          <div v-if="replacingIndex === index" class="meting-editor-bar is-replace">
+            <BaseInput
+              v-model="replaceUrl"
+              type="text"
+              :placeholder="t('systemSetting.metingReplacePlaceholder')"
+              class="w-full py-1!"
+              @keyup.enter="handleConfirmReplace(index, true)"
+            />
+            <div class="meting-editor-actions">
+              <button
+                type="button"
+                class="meting-inline-btn is-accent"
+                :disabled="saving || replacingChecking || !replaceUrl.trim()"
+                @click="handleConfirmReplace(index, true)"
+              >
+                {{
+                  replacingChecking
+                    ? t('systemSetting.metingChecking')
+                    : t('systemSetting.metingTestAndReplace')
+                }}
+              </button>
+              <button
+                type="button"
+                class="meting-inline-btn"
+                :disabled="saving || replacingChecking || !replaceUrl.trim()"
+                @click="handleConfirmReplace(index, false)"
+              >
+                {{ t('systemSetting.metingSaveDirect') }}
+              </button>
+              <button
+                type="button"
+                class="meting-inline-btn"
+                :disabled="saving || replacingChecking"
+                @click="cancelReplace"
+              >
+                {{ t('commonUi.cancel') }}
+              </button>
+            </div>
           </div>
-        </div>
-      </li>
-    </ul>
-  </section>
+        </li>
+      </ul>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import { fetchTestMetingEndpoints, fetchUpdateSettings } from '@/service/api'
 import { useSettingStore } from '@/stores'
@@ -242,6 +273,7 @@ const settingStore = useSettingStore()
 const { SystemSetting } = storeToRefs(settingStore)
 const { t } = useI18n()
 
+const expanded = ref(false)
 const probeMap = ref<Record<string, App.Api.Setting.MetingEndpointProbeResult>>({})
 const checkingAll = ref(false)
 const checkingEndpoint = ref('')
@@ -260,6 +292,13 @@ const isCustomized = computed(() => configuredEndpoints.value.length > 0)
 const activeEndpoints = computed(() =>
   isCustomized.value ? configuredEndpoints.value : [...DEFAULT_METING_ENDPOINTS],
 )
+
+const primaryEndpoint = computed(() => activeEndpoints.value[0] ?? '')
+const primaryEndpointDisplay = computed(() => {
+  const raw = primaryEndpoint.value
+  if (!raw) return t('systemSetting.metingApiAuto')
+  return raw.replace(/^https?:\/\//i, '')
+})
 
 const probeSummary = computed(() => {
   const probed = activeEndpoints.value
@@ -341,6 +380,11 @@ async function runProbe(endpoints: string[]) {
   }
   probeMap.value = next
   return res.data.results
+}
+
+async function handleQuickCheck() {
+  expanded.value = true
+  await handleCheckAll()
 }
 
 async function handleCheckAll() {
@@ -482,12 +526,17 @@ async function handleResetDefaults() {
   await persistEndpoints([], String(t('systemSetting.metingResetDone')))
 }
 
+function dotClass(probe?: App.Api.Setting.MetingEndpointProbeResult) {
+  if (!probe) return 'is-idle'
+  if (!probe.ok) return 'is-fail'
+  if (probe.netease.ok && probe.tencent.ok) return 'is-ok'
+  return 'is-warn'
+}
+
 function rowStatusClass(endpoint: string) {
   const probe = probeMap.value[endpoint]
   if (!probe) return ''
-  if (!probe.ok) return 'is-row-fail'
-  if (probe.netease.ok && probe.tencent.ok) return 'is-row-ok'
-  return 'is-row-warn'
+  return probe.ok ? '' : 'is-row-fail'
 }
 
 function statusBadgeClass(probe: App.Api.Setting.MetingEndpointProbeResult) {
@@ -499,9 +548,9 @@ function statusBadgeClass(probe: App.Api.Setting.MetingEndpointProbeResult) {
 function formatStatusBadge(probe: App.Api.Setting.MetingEndpointProbeResult) {
   if (!probe.ok) return t('systemSetting.metingStatusFailed')
   if (probe.netease.ok && probe.tencent.ok) {
-    return `${t('systemSetting.metingStatusHealthy')} · ${probe.latency_ms}ms`
+    return `${t('systemSetting.metingStatusHealthy')} ${probe.latency_ms}ms`
   }
-  return `${t('systemSetting.metingStatusPartial')} · ${probe.latency_ms}ms`
+  return `${t('systemSetting.metingStatusPartial')} ${probe.latency_ms}ms`
 }
 
 function formatPlatformSummary(platform: App.Api.Setting.MetingPlatformProbeResult) {
@@ -518,201 +567,82 @@ function platformTooltip(platform: App.Api.Setting.MetingPlatformProbeResult) {
 </script>
 
 <style scoped>
-.meting-manager {
-  margin: 0.5rem 0 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-muted);
-}
-
-.meting-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+.meting-field {
   margin-bottom: 0.35rem;
 }
 
-.meting-title-group {
+.meting-summary-bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.meting-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.meting-mode-pill,
-.meting-summary-pill,
-.meting-rank-badge,
-.meting-default-tag,
-.meting-status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.meting-mode-pill {
-  background: var(--color-bg-surface);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border-subtle);
-}
-
-.meting-mode-pill.is-custom {
-  color: var(--color-accent);
-  border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border-subtle));
-  background: var(--color-accent-soft);
-}
-
-.meting-summary-pill.is-ok,
-.meting-status-badge.is-ok {
-  background: color-mix(in srgb, #16a34a 14%, var(--color-bg-surface));
-  color: #15803d;
-}
-
-.meting-summary-pill.is-warn,
-.meting-status-badge.is-warn {
-  background: color-mix(in srgb, #d97706 14%, var(--color-bg-surface));
-  color: #b45309;
-}
-
-.meting-summary-pill.is-fail,
-.meting-status-badge.is-fail {
-  background: color-mix(in srgb, #dc2626 14%, var(--color-bg-surface));
-  color: #b91c1c;
-}
-
-.meting-btn {
-  height: 1.75rem;
-  padding: 0 0.6rem;
-  border-radius: 0.375rem;
-  font-size: 0.75rem;
-}
-
-.meting-btn.is-accent {
-  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border-subtle));
-  color: var(--color-accent);
-}
-
-.meting-inline-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-bottom: 0.55rem;
-  padding: 0.55rem;
-  border: 1px dashed var(--color-border-subtle);
-  border-radius: calc(var(--radius-md) - 0.15rem);
-  background: var(--color-bg-surface);
-}
-
-.meting-inline-form.is-replace {
-  margin-top: 0.45rem;
-  margin-bottom: 0;
-}
-
-.meting-inline-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.meting-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.meting-row {
-  padding: 0.55rem 0.65rem;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: calc(var(--radius-md) - 0.15rem);
-  background: var(--color-bg-surface);
-  transition: border-color 0.15s ease;
-}
-
-.meting-row.is-row-fail {
-  border-color: color-mix(in srgb, #dc2626 42%, var(--color-border-subtle));
-}
-
-.meting-row.is-row-warn {
-  border-color: color-mix(in srgb, #d97706 38%, var(--color-border-subtle));
-}
-
-.meting-row.is-row-ok {
-  border-color: color-mix(in srgb, #16a34a 35%, var(--color-border-subtle));
-}
-
-.meting-row-main {
-  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 
-.meting-row-url {
+.meting-summary-main {
   display: flex;
-  flex: 1 1 14rem;
+  flex: 1 1 10rem;
   min-width: 0;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
-.meting-rank-badge {
-  flex: 0 0 auto;
-  background: var(--color-bg-muted);
-  color: var(--color-text-secondary);
-}
-
-.meting-rank-badge.is-primary {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
-.meting-default-tag {
-  flex: 0 0 auto;
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-muted);
-}
-
-.meting-url-code {
-  flex: 1 1 auto;
+.meting-primary-url {
   min-width: 0;
   overflow: hidden;
-  font-size: 0.78rem;
-  color: var(--color-text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
 }
 
-.meting-row-controls {
+.meting-meta-pill {
+  flex: 0 0 auto;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  background: var(--color-bg-muted);
+}
+
+.meting-meta-pill.is-custom {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.meting-meta-pill.is-ok {
+  color: #15803d;
+  background: color-mix(in srgb, #16a34a 12%, transparent);
+}
+
+.meting-meta-pill.is-warn {
+  color: #b45309;
+  background: color-mix(in srgb, #d97706 12%, transparent);
+}
+
+.meting-meta-pill.is-fail {
+  color: #b91c1c;
+  background: color-mix(in srgb, #dc2626 12%, transparent);
+}
+
+.meting-summary-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
 }
 
-.meting-link-btn {
-  padding: 0.15rem 0.45rem;
+.meting-inline-btn {
+  height: 1.65rem;
+  padding: 0 0.55rem;
   border: 1px solid var(--color-border-subtle);
   border-radius: 0.35rem;
-  background: transparent;
+  background: var(--color-bg-surface);
   color: var(--color-text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   cursor: pointer;
   transition:
     color 0.15s ease,
@@ -720,58 +650,238 @@ function platformTooltip(platform: App.Api.Setting.MetingPlatformProbeResult) {
     background-color 0.15s ease;
 }
 
-.meting-link-btn:hover:not(:disabled) {
+.meting-inline-btn:hover:not(:disabled),
+.meting-inline-btn.is-active {
   color: var(--color-accent);
   border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border-subtle));
   background: var(--color-accent-soft);
 }
 
-.meting-link-btn:disabled {
-  cursor: not-allowed;
+.meting-inline-btn.is-accent {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-bg-surface);
+}
+
+.meting-inline-btn.is-accent:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.meting-inline-btn:disabled {
   opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.meting-link-btn.is-danger-highlight {
-  color: #b91c1c;
-  border-color: color-mix(in srgb, #dc2626 50%, var(--color-border-subtle));
-  background: color-mix(in srgb, #dc2626 10%, var(--color-bg-surface));
-  font-weight: 600;
+.meting-drawer {
+  margin: 0.35rem 0 0.55rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--color-bg-muted) 65%, var(--color-bg-surface));
 }
 
-.meting-link-btn.is-muted-danger:hover:not(:disabled) {
-  color: #b91c1c;
-  border-color: color-mix(in srgb, #dc2626 45%, var(--color-border-subtle));
-  background: color-mix(in srgb, #dc2626 10%, var(--color-bg-surface));
-}
-
-.meting-platforms {
+.meting-drawer-top {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.4rem;
-  margin-top: 0.4rem;
-  padding-top: 0.35rem;
-  border-top: 1px dashed var(--color-border-subtle);
+  margin-bottom: 0.45rem;
 }
 
-.meting-platform-chip {
-  display: inline-flex;
+.meting-drawer-hint {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.meting-drawer-toolbar {
+  display: flex;
   align-items: center;
-  padding: 0.1rem 0.45rem;
-  border-radius: 0.35rem;
+  gap: 0.3rem;
+}
+
+.meting-editor-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem;
+  border: 1px dashed var(--color-border-subtle);
+  border-radius: 0.4rem;
+  background: var(--color-bg-surface);
+}
+
+.meting-editor-bar.is-replace {
+  margin: 0.35rem 0 0.1rem;
+}
+
+.meting-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.meting-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.meting-row {
+  padding: 0.42rem 0.15rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border-subtle) 70%, transparent);
+}
+
+.meting-row:last-child {
+  border-bottom: 0;
+}
+
+.meting-row.is-row-fail {
+  background: color-mix(in srgb, #dc2626 4%, transparent);
+}
+
+.meting-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.meting-row-left {
+  display: flex;
+  flex: 1 1 13rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.meting-dot {
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-border-strong);
+}
+
+.meting-dot.is-idle {
+  background: var(--color-border-strong);
+}
+
+.meting-dot.is-ok {
+  background: #16a34a;
+}
+
+.meting-dot.is-warn {
+  background: #d97706;
+}
+
+.meting-dot.is-fail {
+  background: #dc2626;
+}
+
+.meting-index {
+  flex: 0 0 auto;
+  min-width: 1.9rem;
   font-size: 0.7rem;
-  max-width: 100%;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.meting-index.is-primary {
+  color: var(--color-accent);
+}
+
+.meting-url-code {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.76rem;
+  color: var(--color-text-primary);
 }
 
-.meting-platform-chip.is-ok {
-  background: color-mix(in srgb, #16a34a 10%, var(--color-bg-muted));
+.meting-row-ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.meting-status-text {
+  margin-right: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.meting-status-text.is-ok {
   color: #15803d;
 }
 
-.meting-platform-chip.is-fail {
-  background: color-mix(in srgb, #dc2626 10%, var(--color-bg-muted));
+.meting-status-text.is-warn {
+  color: #b45309;
+}
+
+.meting-status-text.is-fail {
   color: #b91c1c;
+}
+
+.meting-op-btn {
+  padding: 0.12rem 0.35rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.meting-op-btn:hover:not(:disabled) {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.meting-op-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.meting-op-btn.is-danger-highlight {
+  color: #b91c1c;
+  background: color-mix(in srgb, #dc2626 10%, transparent);
+  font-weight: 600;
+}
+
+.meting-op-btn.is-muted-danger:hover:not(:disabled) {
+  color: #b91c1c;
+  background: color-mix(in srgb, #dc2626 10%, transparent);
+}
+
+.meting-platform-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+  padding-left: 2.75rem;
+  font-size: 0.69rem;
+}
+
+.meting-platform-item.is-ok {
+  color: #15803d;
+}
+
+.meting-platform-item.is-fail {
+  color: var(--color-text-muted);
+}
+
+.meting-sep {
+  color: var(--color-border-strong);
 }
 </style>

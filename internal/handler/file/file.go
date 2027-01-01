@@ -6,6 +6,7 @@ package handler
 import (
 	"context"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	res "github.com/lin-snow/ech0/internal/handler/response"
@@ -150,4 +151,14 @@ func (fileHandler *FileHandler) StreamFileByPath(ctx *gin.Context) {
 		return
 	}
 	fileHandler.fileService.StreamFileByPath(ctx, query)
+}
+
+func (fileHandler *FileHandler) ServeThumbnail(ctx *gin.Context) {
+	id := ctx.Param("id")
+	if id == "" {
+		ctx.Status(http.StatusBadRequest)
+		return
+	}
+	width, _ := strconv.Atoi(ctx.Query("w"))
+	fileHandler.fileService.ServeThumbnail(ctx, id, width)
 }

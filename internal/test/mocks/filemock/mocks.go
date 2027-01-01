@@ -863,6 +863,58 @@ func (_c *MockService_ListFiles_Call) RunAndReturn(run func(ctx context.Context,
 	return _c
 }
 
+// ServeThumbnail provides a mock function for the type MockService
+func (_mock *MockService) ServeThumbnail(ctx *gin.Context, id string, requestedWidth int) {
+	_mock.Called(ctx, id, requestedWidth)
+	return
+}
+
+// MockService_ServeThumbnail_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ServeThumbnail'
+type MockService_ServeThumbnail_Call struct {
+	*mock.Call
+}
+
+// ServeThumbnail is a helper method to define mock.On call
+//   - ctx *gin.Context
+//   - id string
+//   - requestedWidth int
+func (_e *MockService_Expecter) ServeThumbnail(ctx any, id any, requestedWidth any) *MockService_ServeThumbnail_Call {
+	return &MockService_ServeThumbnail_Call{Call: _e.mock.On("ServeThumbnail", ctx, id, requestedWidth)}
+}
+
+func (_c *MockService_ServeThumbnail_Call) Run(run func(ctx *gin.Context, id string, requestedWidth int)) *MockService_ServeThumbnail_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *gin.Context
+		if args[0] != nil {
+			arg0 = args[0].(*gin.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_ServeThumbnail_Call) Return() *MockService_ServeThumbnail_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockService_ServeThumbnail_Call) RunAndReturn(run func(ctx *gin.Context, id string, requestedWidth int)) *MockService_ServeThumbnail_Call {
+	_c.Run(run)
+	return _c
+}
+
 // StreamFileByID provides a mock function for the type MockService
 func (_mock *MockService) StreamFileByID(ctx *gin.Context, id string) {
 	_mock.Called(ctx, id)
