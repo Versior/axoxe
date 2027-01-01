@@ -4,7 +4,10 @@
   <div class="w-full px-2">
     <BaseSegmented v-model="tab" :options="tabOptions" />
 
-    <TheStorageSetting v-if="tab === 'object'" />
+    <template v-if="tab === 'object'">
+      <TheStorageSetting />
+      <TheThumbCacheCard />
+    </template>
     <TheStorageFileList v-else />
   </div>
 </template>
@@ -14,6 +17,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseSegmented from '@/components/common/BaseSegmented.vue'
 import TheStorageSetting from './TheSetting/TheStorageSetting.vue'
+import TheThumbCacheCard from './TheSetting/TheThumbCacheCard.vue'
 import TheStorageFileList from './TheSetting/TheStorageFileList.vue'
 
 const { t } = useI18n()

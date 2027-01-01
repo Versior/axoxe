@@ -2391,6 +2391,60 @@ components:
         msg:
           type: string
       type: object
+    ResultThumbCacheClearDto:
+      additionalProperties: true
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/ThumbCacheClearDto"
+        error_code:
+          type: string
+        message_key:
+          type: string
+        message_params:
+          additionalProperties: {}
+          type: object
+        msg:
+          type: string
+      type: object
+    ResultThumbCacheStatsDto:
+      additionalProperties: true
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/ThumbCacheStatsDto"
+        error_code:
+          type: string
+        message_key:
+          type: string
+        message_params:
+          additionalProperties: {}
+          type: object
+        msg:
+          type: string
+      type: object
+    ResultThumbCacheWarmDto:
+      additionalProperties: true
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/ThumbCacheWarmDto"
+        error_code:
+          type: string
+        message_key:
+          type: string
+        message_params:
+          additionalProperties: {}
+          type: object
+        msg:
+          type: string
+      type: object
     ResultUser:
       additionalProperties: true
       properties:
@@ -2567,6 +2621,8 @@ components:
           type: string
         show_privacy_footer:
           type: boolean
+        site_bio:
+          type: string
         site_title:
           type: string
       type: object
@@ -2609,6 +2665,8 @@ components:
           type: string
         show_privacy_footer:
           type: boolean
+        site_bio:
+          type: string
         site_title:
           type: string
       type: object
@@ -2658,6 +2716,42 @@ components:
           type:
             - array
             - "null"
+      type: object
+    ThumbCacheClearDto:
+      additionalProperties: true
+      properties:
+        freed_bytes:
+          format: int64
+          type: integer
+        removed_count:
+          format: int64
+          type: integer
+      type: object
+    ThumbCacheStatsDto:
+      additionalProperties: true
+      properties:
+        file_count:
+          format: int64
+          type: integer
+        total_bytes:
+          format: int64
+          type: integer
+      type: object
+    ThumbCacheWarmDto:
+      additionalProperties: true
+      properties:
+        failed:
+          format: int64
+          type: integer
+        generated:
+          format: int64
+          type: integer
+        skipped:
+          format: int64
+          type: integer
+        total:
+          format: int64
+          type: integer
       type: object
     UpdateCommentHotDto:
       additionalProperties: true
@@ -5242,6 +5336,72 @@ paths:
       summary: 设置定时快照计划
       tags:
         - Setting
+  /storage/thumbs/cache:
+    delete:
+      operationId: file-thumbs-clear
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultThumbCacheClearDto"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+          description: Error
+      security:
+        - bearerAuth:
+            - admin:storage
+      summary: 清理缩略图缓存
+      tags:
+        - File
+  /storage/thumbs/stats:
+    get:
+      operationId: file-thumbs-stats
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultThumbCacheStatsDto"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+          description: Error
+      security:
+        - bearerAuth:
+            - admin:storage
+      summary: 获取缩略图缓存统计
+      tags:
+        - File
+  /storage/thumbs/warm:
+    post:
+      operationId: file-thumbs-warm
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultThumbCacheWarmDto"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+          description: Error
+      security:
+        - bearerAuth:
+            - admin:storage
+      summary: 预热历史图片缩略图缓存
+      tags:
+        - File
   /system/check-update:
     get:
       operationId: dashboard-check-update

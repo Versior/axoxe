@@ -35,7 +35,7 @@
           </span>
         </div>
 
-        <div class="grid gap-1.5" :class="canSystemShare ? 'grid-cols-2' : 'grid-cols-1'">
+        <div class="grid gap-1.5" :class="canSystemShare ? 'grid-cols-3' : 'grid-cols-2'">
           <button v-if="canSystemShare" type="button" class="share-tile" @click="handleSystemShare">
             <Share class="w-4 h-4" />
             <span>{{ t('echoDetail.shareSystem') }}</span>
@@ -43,6 +43,17 @@
           <button type="button" class="share-tile" @click="handleCopyMarkdown">
             <Markdown class="w-4 h-4" />
             <span>{{ t('echoDetail.shareCopyMarkdown') }}</span>
+          </button>
+          <button
+            type="button"
+            class="share-tile"
+            :disabled="exportingPoster"
+            @click="handleExportPoster"
+          >
+            <ImageIcon class="w-4 h-4" />
+            <span>{{
+              exportingPoster ? t('echoDetail.shareExportingPoster') : t('echoDetail.sharePoster')
+            }}</span>
           </button>
         </div>
 
@@ -79,17 +90,24 @@ import Share from '@/components/icons/share.vue'
 import Link from '@/components/icons/link.vue'
 import Markdown from '@/components/icons/markdown.vue'
 import Clipboard from '@/components/icons/clipboard.vue'
+import ImageIcon from '@/components/icons/image.vue'
+import { useSettingStore } from '@/stores'
+import { exportEchoSharePoster } from '@/utils/sharePoster'
 import { theToast } from '@/utils/toast'
 
 const props = defineProps<{
   echoId: string
   echoContent?: string
+  echoAuthor?: string
+  echoDate?: string
 }>()
 
 const { t } = useI18n()
+const settingStore = useSettingStore()
 
 const isShareAnimating = ref(false)
 const linkJustCopied = ref(false)
+const exportingPoster = ref(false)
 
 const shareUrl = computed(() => `${window.location.origin}/echo/${props.echoId}`)
 
@@ -144,6 +162,30 @@ const handleSystemShare = async () => {
       url: shareUrl.value,
     })
   } catch {}
+}
+
+const handleExportPoster = async () => {
+  if (exportingPoster.value) return
+  exportingPoster.value = true
+  try {
+    const accent = getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-accent')
+      .trim()
+    await exportEchoSharePoster({
+      siteName: settingStore.SystemSetting.server_name || 'AXOXE',
+      author: props.echoAuthor || 'AXOXE',
+      dateText: props.echoDate || '',
+      content: props.echoContent || '',
+      shareUrl: shareUrl.value,
+      accentColor: accent || undefined,
+      fileName: `axoxe-${props.echoId.slice(0, 8)}.png`,
+    })
+    theToast.success(String(t('echoDetail.sharePosterSaved')))
+  } catch {
+    theToast.error(String(t('echoDetail.sharePosterFailed')))
+  } finally {
+    exportingPoster.value = false
+  }
 }
 </script>
 

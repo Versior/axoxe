@@ -8,14 +8,19 @@
     <div class="flex justify-center items-start">
       <div class="flex gap-1">
         <div v-for="col in 10" :key="col" class="flex flex-col gap-1">
-          <div
+          <button
             v-for="row in 3"
             :key="row"
-            class="relative w-5 h-5 rounded-[6px] transition-colors duration-300 ease ring-1 ring-[var(--color-border-subtle)] hover:ring-[var(--color-border-strong)] hover:shadow-sm"
+            type="button"
+            class="heatmap-cell relative w-5 h-5 rounded-[6px] transition-colors duration-300 ease ring-1 ring-[var(--color-border-subtle)] hover:ring-[var(--color-border-strong)] hover:shadow-sm"
+            :class="{ 'is-clickable': (getCell(row - 1, col - 1)?.count ?? 0) > 0 }"
+            :disabled="(getCell(row - 1, col - 1)?.count ?? 0) === 0"
+            :aria-label="cellAriaLabel(row - 1, col - 1)"
             :style="{ backgroundColor: getColor(getCell(row - 1, col - 1)?.count ?? 0) }"
+            @click="handleSelectCell(row - 1, col - 1)"
             @mouseenter="showTooltip(row - 1, col - 1, $event)"
             @mouseleave="hideTooltip"
-          ></div>
+          ></button>
         </div>
       </div>
     </div>
@@ -31,15 +36,19 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import CalendarIcon from '@/components/icons/calendar.vue'
 import WidgetShell from './WidgetShell.vue'
 import { fetchGetHeatMap } from '@/service/api'
+import { useEchoStore } from '@/stores'
 import { useI18n } from 'vue-i18n'
 
 defineProps<{ fluid?: boolean }>()
 
 const heatmapData = ref<App.Api.AXOXE.HeatMap>([])
 const { t } = useI18n()
+const router = useRouter()
+const echoStore = useEchoStore()
 
 const grid = computed(() => {
   const cells = [...heatmapData.value]
@@ -93,9 +102,45 @@ function hideTooltip() {
   tooltip.value.visible = false
 }
 
+function cellAriaLabel(row: number, col: number): string {
+  const cell = getCell(row, col)
+  if (!cell) return ''
+  return String(t('heatmap.tooltip', { date: cell.date ?? '', count: cell.count ?? 0 }))
+}
+
+function handleSelectCell(row: number, col: number) {
+  const cell = getCell(row, col)
+  if (!cell || !cell.date || (cell.count ?? 0) <= 0) return
+  const [y, m, d] = cell.date.split('-').map(Number)
+  if (!y || !m || !d) return
+  const start = new Date(y, m - 1, d, 0, 0, 0)
+  const end = new Date(y, m - 1, d, 23, 59, 59)
+  if (Number.isNaN(start.getTime())) return
+  hideTooltip()
+  echoStore.dateFrom = Math.floor(start.getTime() / 1000)
+  echoStore.dateTo = Math.floor(end.getTime() / 1000)
+  echoStore.refreshEchos()
+  void router.push({ name: 'home' })
+}
+
 onMounted(() => {
   fetchGetHeatMap().then((res) => {
     heatmapData.value = res.data
   })
 })
 </script>
+
+<style scoped>
+.heatmap-cell {
+  padding: 0;
+  border: 0;
+}
+
+.heatmap-cell.is-clickable {
+  cursor: pointer;
+}
+
+.heatmap-cell:disabled {
+  cursor: default;
+}
+</style>

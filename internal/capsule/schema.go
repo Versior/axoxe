@@ -25,6 +25,7 @@ type Manifest struct {
 
 type Site struct {
 	SiteTitle     string   `yaml:"site_title,omitempty"`
+	SiteBio       string   `yaml:"site_bio,omitempty"`
 	ServerLogo    string   `yaml:"server_logo,omitempty"`
 	ServerName    string   `yaml:"server_name,omitempty"`
 	ServerURL     string   `yaml:"server_url,omitempty"`

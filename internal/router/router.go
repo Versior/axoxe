@@ -102,6 +102,7 @@ func protectedStaticFile() gin.HandlerFunc {
 			}
 		}
 		if key == "" || database.GetDB() == nil {
+			ctx.Header("Cache-Control", "public, max-age=31536000, immutable")
 			ctx.Next()
 			return
 		}
@@ -118,6 +119,7 @@ func protectedStaticFile() gin.HandlerFunc {
 			return
 		}
 		if privateCount == 0 {
+			ctx.Header("Cache-Control", "public, max-age=31536000, immutable")
 			ctx.Next()
 			return
 		}
@@ -127,12 +129,14 @@ func protectedStaticFile() gin.HandlerFunc {
 			return
 		}
 		if publicCount > 0 {
+			ctx.Header("Cache-Control", "public, max-age=31536000, immutable")
 			ctx.Next()
 			return
 		}
 
 		v := viewer.MustFromContext(ctx.Request.Context())
 		if v.IsAdmin() || v.TokenType() == authModel.TokenTypeSession || authz.Has(v.Scopes(), authz.ScopeEchoPrivate) {
+			ctx.Header("Cache-Control", "private, max-age=3600")
 			ctx.Next()
 			return
 		}

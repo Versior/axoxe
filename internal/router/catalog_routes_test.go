@@ -24,6 +24,7 @@ var catalogExclusions = []struct {
 	{"/api/openapi-3.0.yaml", "OpenAPI spec"},
 	{"/api/_catalog", "the catalog itself"},
 	{"/api/files/", "static upload serving, addressed by URL not by operation"},
+	{"/api/file/:id/thumb", "image thumbnail binary serving, addressed by URL not by CLI operation"},
 	{"/api/mcp", "JSON-RPC, tools are described by the MCP server itself"},
 	{"/api/cap/", "third-party captcha handler"},
 	{"/api/login", "the CLI signs in locally instead of shelling out to a command"},

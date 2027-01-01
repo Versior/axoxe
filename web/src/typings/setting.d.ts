@@ -6,6 +6,7 @@ declare namespace App {
     namespace Setting {
       type SystemSetting = {
         site_title: string
+        site_bio?: string
         server_logo: string
         server_logo_file_id?: string
         server_name: string

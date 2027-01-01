@@ -14,6 +14,22 @@
   "display": "standalone",
   "background_color": "#f4f1ec",
   "theme_color": "#f4f1ec",
+  "shortcuts": [
+    {
+      "name": "快速记录",
+      "short_name": "记录",
+      "url": "/?tab=publish"
+    }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
   "icons": [
     {
       "src": "web-app-manifest-192x192.png?v=c4a47d04ca9a",

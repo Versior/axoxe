@@ -215,6 +215,30 @@ function echoRefPlugin(md: MarkdownIt): void {
   })
 }
 
+function markHighlightPlugin(md: MarkdownIt): void {
+  md.inline.ruler.before('emphasis', 'echo_mark_highlight', (state, silent) => {
+    const start = state.pos
+    if (state.src.charCodeAt(start) !== 0x3d || state.src.charCodeAt(start + 1) !== 0x3d) {
+      return false
+    }
+    const end = state.src.indexOf('==', start + 2)
+    if (end <= start + 2) return false
+    const inner = state.src.slice(start + 2, end)
+    if (!inner.trim() || inner.includes('\n')) return false
+
+    if (!silent) {
+      const open = state.push('mark_open', 'mark', 1)
+      open.attrSet('class', 'md-mark')
+      const text = state.push('text', '', 0)
+      text.content = inner
+      state.push('mark_close', 'mark', -1)
+    }
+
+    state.pos = end + 2
+    return true
+  })
+}
+
 function getFromRenderCache(key: string): string | undefined {
   const value = renderCache.get(key)
   if (!value) return undefined
@@ -255,7 +279,24 @@ const markdown: MarkdownIt = markdownit({
 })
 markdown.use(thoughtStylePlugin)
 markdown.use(echoRefPlugin)
+markdown.use(markHighlightPlugin)
 markdown.use(taskListPlugin)
+
+type TableRule = NonNullable<MarkdownIt['renderer']['rules']['table_open']>
+
+const originalTableOpen: TableRule =
+  markdown.renderer.rules.table_open ??
+  ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
+
+const originalTableClose: TableRule =
+  markdown.renderer.rules.table_close ??
+  ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
+
+markdown.renderer.rules.table_open = (...args: Parameters<TableRule>) =>
+  `<div class="md-table-wrap">${originalTableOpen(...args)}`
+
+markdown.renderer.rules.table_close = (...args: Parameters<TableRule>) =>
+  `${originalTableClose(...args)}</div>`
 
 type LinkOpenRule = NonNullable<MarkdownIt['renderer']['rules']['link_open']>
 

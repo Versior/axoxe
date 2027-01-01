@@ -28,6 +28,7 @@ export const useSettingStore = defineStore('settingStore', () => {
 
   const SystemSetting = ref<App.Api.Setting.SystemSetting>({
     site_title: import.meta.env.VITE_APP_TITLE || 'AXOXE',
+    site_bio: '',
     server_logo: '/axoxe.svg',
     server_logo_file_id: '',
     server_name: import.meta.env.VITE_APP_NAME || 'AXOXE',

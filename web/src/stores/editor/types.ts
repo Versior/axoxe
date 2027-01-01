@@ -39,4 +39,11 @@ export type EditorDraft = {
   tagToAdd: string[]
 }
 
+export type SavedEditorDraft = {
+  id: string
+  title: string
+  savedAt: number
+  draft: EditorDraft
+}
+
 export type Translate = (key: string, params?: Record<string, unknown>) => string

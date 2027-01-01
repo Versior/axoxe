@@ -3,16 +3,21 @@
 <template>
   <section class="home-banner" aria-label="Intro">
     <div class="home-banner__top">
-      <p class="home-banner__line">{{ t('homeBio.tagline') }}</p>
+      <p class="home-banner__line">{{ bannerBio }}</p>
     </div>
     <div class="home-banner__meta">
-      <RouterLink
-        :to="{ name: 'about' }"
-        class="home-banner__powered"
-        :aria-label="t('about.linkAriaLabel')"
-      >
-        {{ t('about.poweredBy') }}
-      </RouterLink>
+      <div class="home-banner__left">
+        <RouterLink
+          :to="{ name: 'about' }"
+          class="home-banner__powered"
+          :aria-label="t('about.linkAriaLabel')"
+        >
+          {{ t('about.poweredBy') }}
+        </RouterLink>
+        <span v-if="echoStore.total > 0" class="home-banner__stat">
+          · {{ t('homeBio.echoCount', { count: echoStore.total }) }}
+        </span>
+      </div>
       <RouterLink
         :to="{ name: 'about' }"
         class="home-banner__about"
@@ -26,10 +31,20 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import { useEchoStore, useSettingStore } from '@/stores'
 import Exclamation from '@/components/icons/exclamation.vue'
+
 const { t } = useI18n()
+const settingStore = useSettingStore()
+const echoStore = useEchoStore()
+const { SystemSetting } = storeToRefs(settingStore)
+const bannerBio = computed(
+  () => SystemSetting.value?.site_bio?.trim() || String(t('homeBio.tagline')),
+)
 </script>
 
 <style scoped>
@@ -59,6 +74,19 @@ const { t } = useI18n()
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+.home-banner__left {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.home-banner__stat {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
 }
 
 @media (width <= 420px) {

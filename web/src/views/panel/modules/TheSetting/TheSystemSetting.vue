@@ -74,6 +74,23 @@
         class="flex flex-row items-center justify-start text-[var(--color-text-secondary)] gap-2 mb-1"
       >
         <h2 class="font-semibold min-w-28 md:min-w-32 shrink-0 break-words leading-5">
+          {{ t('systemSetting.siteBio') }}:
+        </h2>
+        <span v-if="!editMode" class="flex-1 min-w-0 truncate" v-tooltip="SystemSetting.site_bio">{{
+          !SystemSetting?.site_bio?.trim() ? t('commonUi.none') : SystemSetting.site_bio
+        }}</span>
+        <BaseInput
+          v-else
+          v-model="SystemSetting.site_bio"
+          type="text"
+          :placeholder="t('systemSetting.siteBioPlaceholder')"
+          class="w-full py-1!"
+        />
+      </div>
+      <div
+        class="flex flex-row items-center justify-start text-[var(--color-text-secondary)] gap-2 mb-1"
+      >
+        <h2 class="font-semibold min-w-28 md:min-w-32 shrink-0 break-words leading-5">
           {{ t('systemSetting.serverName') }}:
         </h2>
         <span

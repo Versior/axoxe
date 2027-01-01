@@ -7,6 +7,7 @@
       :key="item.id"
       :data-echo-id="item.id"
       class="echo-timeline-row"
+      :class="{ 'is-kbd-focused': props.focusedEchoId === item.id }"
     >
       <TheEchoCard :echo="item" :index="index" />
     </div>
@@ -29,6 +30,7 @@ const props = defineProps<{
   busy?: boolean
   /** Filter signature of the loaded stream; anchors from another query are discarded. */
   signature?: string | null
+  focusedEchoId?: string | null
 }>()
 
 const listEl = ref<HTMLElement | null>(null)
@@ -189,5 +191,11 @@ onBeforeUnmount(() => {
 
 .echo-timeline-row {
   width: 100%;
+  border-radius: 0.65rem;
+  transition: background-color 0.16s ease;
+}
+
+.echo-timeline-row.is-kbd-focused {
+  background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
 }
 </style>

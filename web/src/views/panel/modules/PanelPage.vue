@@ -64,11 +64,21 @@
 
           <div class="h-px bg-[var(--color-border-subtle)] mx-2" />
 
-          <BaseButton :icon="Logout" @click="handleLogout" :class="getBottomButtonClasses()">
+          <BaseButton
+            v-if="userStore.isLogin"
+            :icon="Logout"
+            @click="handleLogout"
+            :class="getBottomButtonClasses()"
+          >
             {{ t('panelPage.logout') }}
           </BaseButton>
 
-          <BaseButton :icon="Auth" @click="router.push('/auth')" :class="getBottomButtonClasses()">
+          <BaseButton
+            v-else
+            :icon="Auth"
+            @click="router.push('/auth')"
+            :class="getBottomButtonClasses()"
+          >
             {{ t('panelPage.login') }}
           </BaseButton>
         </div>
@@ -96,6 +106,7 @@ import TheNoPermission from '@/components/common/TheNoPermission.vue'
 import User from '@/components/icons/user.vue'
 import Auth from '@/components/icons/auth.vue'
 import BackHand from '@/components/icons/backhand.vue'
+import Comments from '@/components/icons/comments.vue'
 import Extension from '@/components/icons/extension.vue'
 import Others from '@/components/icons/theothers.vue'
 import Dashboard from '@/components/icons/dashboard.vue'
@@ -147,7 +158,7 @@ const navItems = computed(() => {
     {
       path: '/panel/comment',
       labelKey: 'panelPageNav.comment',
-      icon: Extension,
+      icon: Comments,
       adminOnly: true,
     },
     { path: '/panel/sso', labelKey: 'panelPageNav.sso', icon: Sso, adminOnly: true },

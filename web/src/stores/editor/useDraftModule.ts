@@ -8,12 +8,15 @@ import type {
   EditorDraft,
   ExtensionToAdd,
   LocationToAdd,
+  SavedEditorDraft,
   Translate,
   TweetToAdd,
   WebsiteToAdd,
 } from './types'
 
 const EDITOR_DRAFT_STORAGE_KEY = 'editor_echo_draft_v1'
+const EDITOR_DRAFT_BOX_STORAGE_KEY = 'editor_echo_draft_box_v1'
+const EDITOR_DRAFT_BOX_MAX = 5
 const EDITOR_DRAFT_TTL_MS = 24 * 60 * 60 * 1000
 const EDITOR_DRAFT_SAVE_DEBOUNCE_MS = 600
 
@@ -52,12 +55,117 @@ export function useDraftModule(deps: DraftModuleDeps) {
   const isRestoringDraft = ref<boolean>(false)
   const draftRestored = ref<boolean>(false)
   const lastSavedAt = ref<number | null>(null)
+  const savedDrafts = ref<SavedEditorDraft[]>([])
   const hasBoundDraftFlushListeners = ref<boolean>(false)
   let draftTimer: ReturnType<typeof setTimeout> | null = null
 
-  const draftStorageKey = () => {
-    const userID = localStg.getItem<string>('current_user_id') || 'anonymous'
-    return `${EDITOR_DRAFT_STORAGE_KEY}:${userID}`
+  const currentUserScope = () => localStg.getItem<string>('current_user_id') || 'anonymous'
+
+  const draftStorageKey = () => `${EDITOR_DRAFT_STORAGE_KEY}:${currentUserScope()}`
+  const draftBoxStorageKey = () => `${EDITOR_DRAFT_BOX_STORAGE_KEY}:${currentUserScope()}`
+
+  const loadDraftBox = () => {
+    const raw = localStg.getItem<SavedEditorDraft[]>(draftBoxStorageKey())
+    savedDrafts.value = Array.isArray(raw) ? raw.slice(0, EDITOR_DRAFT_BOX_MAX) : []
+  }
+
+  const persistDraftBox = (list: SavedEditorDraft[]) => {
+    const trimmed = list.slice(0, EDITOR_DRAFT_BOX_MAX)
+    savedDrafts.value = trimmed
+    localStg.setItem(draftBoxStorageKey(), trimmed)
+  }
+
+  const summarizeDraftTitle = (draft: EditorDraft): string => {
+    const firstLine = (draft.echoToAdd.content || '')
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^[#>\s\-*+`]+/, '').trim())
+      .find(Boolean)
+    if (firstLine) {
+      return firstLine.length > 32 ? `${firstLine.slice(0, 32)}…` : firstLine
+    }
+    if (draft.filesToAdd.length > 0) return `[${draft.filesToAdd.length}]`
+    return String(deps.t('editor.draftUntitled'))
+  }
+
+  const buildSnapshot = (): EditorDraft => ({
+    savedAt: Date.now(),
+    echoToAdd: {
+      content: echoToAdd.value.content || '',
+      private: !!echoToAdd.value.private,
+      layout: echoToAdd.value.layout || ImageLayout.WATERFALL,
+    },
+    filesToAdd: filesToAdd.value.map((file) => ({
+      id: file.id,
+      url: file.url || '',
+      storage_type: file.storage_type,
+      category: file.category,
+      content_type: file.content_type,
+      key: file.key,
+      size: file.size,
+      width: file.width,
+      height: file.height,
+    })),
+    websiteToAdd: {
+      title: websiteToAdd.value.title || '',
+      site: websiteToAdd.value.site || '',
+    },
+    videoURL: videoURL.value || '',
+    musicURL: musicURL.value || '',
+    githubRepo: githubRepo.value || '',
+    extensionToAdd: {
+      extension: extensionToAdd.value.extension || '',
+      extension_type: extensionToAdd.value.extension_type || '',
+    },
+    locationToAdd: {
+      latitude: locationToAdd.value.latitude,
+      longitude: locationToAdd.value.longitude,
+      placeholder: locationToAdd.value.placeholder || '',
+    },
+    tweetToAdd: {
+      url: tweetToAdd.value.url || '',
+      username: tweetToAdd.value.username || '',
+      statusId: tweetToAdd.value.statusId || '',
+    },
+    tagToAdd: Array.isArray(tagToAdd.value) ? [...tagToAdd.value] : [],
+  })
+
+  const applyDraftSnapshot = (draft: EditorDraft) => {
+    isRestoringDraft.value = true
+    try {
+      echoToAdd.value = {
+        content: draft.echoToAdd?.content || '',
+        private: !!draft.echoToAdd?.private,
+        layout: draft.echoToAdd?.layout || ImageLayout.WATERFALL,
+      }
+      resetAttachments(draft.filesToAdd || [])
+      websiteToAdd.value = {
+        title: draft.websiteToAdd?.title || '',
+        site: draft.websiteToAdd?.site || '',
+      }
+      videoURL.value = draft.videoURL || ''
+      musicURL.value = draft.musicURL || ''
+      githubRepo.value = draft.githubRepo || ''
+      extensionToAdd.value = {
+        extension: draft.extensionToAdd?.extension || '',
+        extension_type: draft.extensionToAdd?.extension_type || '',
+      }
+      locationToAdd.value = {
+        latitude:
+          typeof draft.locationToAdd?.latitude === 'number' ? draft.locationToAdd.latitude : null,
+        longitude:
+          typeof draft.locationToAdd?.longitude === 'number' ? draft.locationToAdd.longitude : null,
+        placeholder: draft.locationToAdd?.placeholder || '',
+      }
+      tweetToAdd.value = {
+        url: draft.tweetToAdd?.url || '',
+        username: draft.tweetToAdd?.username || '',
+        statusId: draft.tweetToAdd?.statusId || '',
+      }
+      tagToAdd.value = Array.isArray(draft.tagToAdd) ? [...draft.tagToAdd] : []
+      lastSavedAt.value = draft.savedAt
+    } finally {
+      isRestoringDraft.value = false
+    }
   }
 
   const clearLocalDraft = () => {
@@ -105,49 +213,49 @@ export function useDraftModule(deps: DraftModuleDeps) {
       return
     }
 
-    const draft: EditorDraft = {
-      savedAt: Date.now(),
-      echoToAdd: {
-        content: echoToAdd.value.content || '',
-        private: !!echoToAdd.value.private,
-        layout: echoToAdd.value.layout || ImageLayout.WATERFALL,
-      },
-      filesToAdd: filesToAdd.value.map((file) => ({
-        id: file.id,
-        url: file.url || '',
-        storage_type: file.storage_type,
-        category: file.category,
-        content_type: file.content_type,
-        key: file.key,
-        size: file.size,
-        width: file.width,
-        height: file.height,
-      })),
-      websiteToAdd: {
-        title: websiteToAdd.value.title || '',
-        site: websiteToAdd.value.site || '',
-      },
-      videoURL: videoURL.value || '',
-      musicURL: musicURL.value || '',
-      githubRepo: githubRepo.value || '',
-      extensionToAdd: {
-        extension: extensionToAdd.value.extension || '',
-        extension_type: extensionToAdd.value.extension_type || '',
-      },
-      locationToAdd: {
-        latitude: locationToAdd.value.latitude,
-        longitude: locationToAdd.value.longitude,
-        placeholder: locationToAdd.value.placeholder || '',
-      },
-      tweetToAdd: {
-        url: tweetToAdd.value.url || '',
-        username: tweetToAdd.value.username || '',
-        statusId: tweetToAdd.value.statusId || '',
-      },
-      tagToAdd: Array.isArray(tagToAdd.value) ? [...tagToAdd.value] : [],
-    }
+    const draft = buildSnapshot()
     localStg.setItem(draftStorageKey(), draft)
     lastSavedAt.value = draft.savedAt
+  }
+
+  const stashCurrentDraft = (resetCurrent?: () => void): boolean => {
+    if (isUpdateMode.value || !hasDraftContent()) return false
+    const snapshot = buildSnapshot()
+    const item: SavedEditorDraft = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      title: summarizeDraftTitle(snapshot),
+      savedAt: snapshot.savedAt,
+      draft: snapshot,
+    }
+    persistDraftBox([item, ...savedDrafts.value])
+    clearLocalDraft()
+    resetCurrent?.()
+    return true
+  }
+
+  const loadSavedDraft = (id: string): boolean => {
+    if (isUpdateMode.value) return false
+    const target = savedDrafts.value.find((item) => item.id === id)
+    if (!target) return false
+    const remaining = savedDrafts.value.filter((item) => item.id !== id)
+    if (hasDraftContent()) {
+      const currentSnapshot = buildSnapshot()
+      remaining.unshift({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title: summarizeDraftTitle(currentSnapshot),
+        savedAt: currentSnapshot.savedAt,
+        draft: currentSnapshot,
+      })
+    }
+    persistDraftBox(remaining)
+    applyDraftSnapshot(target.draft)
+    draftRestored.value = false
+    saveDraftNow()
+    return true
+  }
+
+  const deleteSavedDraft = (id: string) => {
+    persistDraftBox(savedDrafts.value.filter((item) => item.id !== id))
   }
 
   const scheduleSaveDraft = () => {
@@ -172,43 +280,8 @@ export function useDraftModule(deps: DraftModuleDeps) {
 
     // Silently hydrate local draft without blocking flow; the editor surfaces a
     // subtle non-blocking banner with a one-click clear button.
-    isRestoringDraft.value = true
-    try {
-      echoToAdd.value = {
-        content: draft.echoToAdd?.content || '',
-        private: !!draft.echoToAdd?.private,
-        layout: draft.echoToAdd?.layout || ImageLayout.WATERFALL,
-      }
-      resetAttachments(draft.filesToAdd || [])
-      websiteToAdd.value = {
-        title: draft.websiteToAdd?.title || '',
-        site: draft.websiteToAdd?.site || '',
-      }
-      videoURL.value = draft.videoURL || ''
-      musicURL.value = draft.musicURL || ''
-      githubRepo.value = draft.githubRepo || ''
-      extensionToAdd.value = {
-        extension: draft.extensionToAdd?.extension || '',
-        extension_type: draft.extensionToAdd?.extension_type || '',
-      }
-      locationToAdd.value = {
-        latitude:
-          typeof draft.locationToAdd?.latitude === 'number' ? draft.locationToAdd.latitude : null,
-        longitude:
-          typeof draft.locationToAdd?.longitude === 'number' ? draft.locationToAdd.longitude : null,
-        placeholder: draft.locationToAdd?.placeholder || '',
-      }
-      tweetToAdd.value = {
-        url: draft.tweetToAdd?.url || '',
-        username: draft.tweetToAdd?.username || '',
-        statusId: draft.tweetToAdd?.statusId || '',
-      }
-      tagToAdd.value = Array.isArray(draft.tagToAdd) ? [...draft.tagToAdd] : []
-      lastSavedAt.value = draft.savedAt
-      draftRestored.value = true
-    } finally {
-      isRestoringDraft.value = false
-    }
+    applyDraftSnapshot(draft)
+    draftRestored.value = true
   }
 
   const initDraftWatchers = () => {
@@ -234,6 +307,7 @@ export function useDraftModule(deps: DraftModuleDeps) {
   }
 
   const initDraftLifecycle = () => {
+    loadDraftBox()
     restoreDraftIfNeeded()
     if (!hasBoundDraftFlushListeners.value) {
       window.addEventListener('pagehide', flushDraftOnPageLeave)
@@ -258,10 +332,14 @@ export function useDraftModule(deps: DraftModuleDeps) {
     isRestoringDraft,
     draftRestored,
     lastSavedAt,
+    savedDrafts,
     clearLocalDraft,
     dismissDraftRestored,
     hasDraftContent,
     saveDraftNow,
+    stashCurrentDraft,
+    loadSavedDraft,
+    deleteSavedDraft,
     scheduleSaveDraft,
     flushDraftOnPageLeave,
     restoreDraftIfNeeded,

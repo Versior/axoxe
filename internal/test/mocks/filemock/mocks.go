@@ -99,6 +99,66 @@ func (_c *MockService_CleanupOrphanFiles_Call) RunAndReturn(run func() error) *M
 	return _c
 }
 
+// ClearThumbnailCache provides a mock function for the type MockService
+func (_mock *MockService) ClearThumbnailCache(ctx context.Context) (model.ThumbCacheClearDto, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ClearThumbnailCache")
+	}
+
+	var r0 model.ThumbCacheClearDto
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (model.ThumbCacheClearDto, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) model.ThumbCacheClearDto); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(model.ThumbCacheClearDto)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_ClearThumbnailCache_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ClearThumbnailCache'
+type MockService_ClearThumbnailCache_Call struct {
+	*mock.Call
+}
+
+// ClearThumbnailCache is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockService_Expecter) ClearThumbnailCache(ctx any) *MockService_ClearThumbnailCache_Call {
+	return &MockService_ClearThumbnailCache_Call{Call: _e.mock.On("ClearThumbnailCache", ctx)}
+}
+
+func (_c *MockService_ClearThumbnailCache_Call) Run(run func(ctx context.Context)) *MockService_ClearThumbnailCache_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_ClearThumbnailCache_Call) Return(thumbCacheClearDto model.ThumbCacheClearDto, err error) *MockService_ClearThumbnailCache_Call {
+	_c.Call.Return(thumbCacheClearDto, err)
+	return _c
+}
+
+func (_c *MockService_ClearThumbnailCache_Call) RunAndReturn(run func(ctx context.Context) (model.ThumbCacheClearDto, error)) *MockService_ClearThumbnailCache_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ConfirmTempFiles provides a mock function for the type MockService
 func (_mock *MockService) ConfirmTempFiles(ctx context.Context, fileIDs []string) error {
 	ret := _mock.Called(ctx, fileIDs)
@@ -731,6 +791,66 @@ func (_c *MockService_GetFilesByIDs_Call) RunAndReturn(run func(ctx context.Cont
 	return _c
 }
 
+// GetThumbnailCacheStats provides a mock function for the type MockService
+func (_mock *MockService) GetThumbnailCacheStats(ctx context.Context) (model.ThumbCacheStatsDto, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetThumbnailCacheStats")
+	}
+
+	var r0 model.ThumbCacheStatsDto
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (model.ThumbCacheStatsDto, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) model.ThumbCacheStatsDto); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(model.ThumbCacheStatsDto)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_GetThumbnailCacheStats_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetThumbnailCacheStats'
+type MockService_GetThumbnailCacheStats_Call struct {
+	*mock.Call
+}
+
+// GetThumbnailCacheStats is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockService_Expecter) GetThumbnailCacheStats(ctx any) *MockService_GetThumbnailCacheStats_Call {
+	return &MockService_GetThumbnailCacheStats_Call{Call: _e.mock.On("GetThumbnailCacheStats", ctx)}
+}
+
+func (_c *MockService_GetThumbnailCacheStats_Call) Run(run func(ctx context.Context)) *MockService_GetThumbnailCacheStats_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_GetThumbnailCacheStats_Call) Return(thumbCacheStatsDto model.ThumbCacheStatsDto, err error) *MockService_GetThumbnailCacheStats_Call {
+	_c.Call.Return(thumbCacheStatsDto, err)
+	return _c
+}
+
+func (_c *MockService_GetThumbnailCacheStats_Call) RunAndReturn(run func(ctx context.Context) (model.ThumbCacheStatsDto, error)) *MockService_GetThumbnailCacheStats_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListFileTree provides a mock function for the type MockService
 func (_mock *MockService) ListFileTree(ctx context.Context, query model.FileTreeQueryDto) (model.FileTreeResultDto, error) {
 	ret := _mock.Called(ctx, query)
@@ -1153,6 +1273,66 @@ func (_c *MockService_UploadFile_Call) Return(fileDto model.FileDto, err error) 
 }
 
 func (_c *MockService_UploadFile_Call) RunAndReturn(run func(ctx context.Context, file *multipart.FileHeader, category storage.Category, storageType storage.StorageType) (model.FileDto, error)) *MockService_UploadFile_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// WarmThumbnailCache provides a mock function for the type MockService
+func (_mock *MockService) WarmThumbnailCache(ctx context.Context) (model.ThumbCacheWarmDto, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for WarmThumbnailCache")
+	}
+
+	var r0 model.ThumbCacheWarmDto
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (model.ThumbCacheWarmDto, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) model.ThumbCacheWarmDto); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(model.ThumbCacheWarmDto)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_WarmThumbnailCache_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'WarmThumbnailCache'
+type MockService_WarmThumbnailCache_Call struct {
+	*mock.Call
+}
+
+// WarmThumbnailCache is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockService_Expecter) WarmThumbnailCache(ctx any) *MockService_WarmThumbnailCache_Call {
+	return &MockService_WarmThumbnailCache_Call{Call: _e.mock.On("WarmThumbnailCache", ctx)}
+}
+
+func (_c *MockService_WarmThumbnailCache_Call) Run(run func(ctx context.Context)) *MockService_WarmThumbnailCache_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_WarmThumbnailCache_Call) Return(thumbCacheWarmDto model.ThumbCacheWarmDto, err error) *MockService_WarmThumbnailCache_Call {
+	_c.Call.Return(thumbCacheWarmDto, err)
+	return _c
+}
+
+func (_c *MockService_WarmThumbnailCache_Call) RunAndReturn(run func(ctx context.Context) (model.ThumbCacheWarmDto, error)) *MockService_WarmThumbnailCache_Call {
 	_c.Call.Return(run)
 	return _c
 }

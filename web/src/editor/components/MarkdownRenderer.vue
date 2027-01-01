@@ -1,7 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- Copyright (C) 2025-2026 lin-snow -->
 <template>
-  <div ref="rootRef" class="echo-markdown">
+  <div
+    ref="rootRef"
+    class="echo-markdown"
+    :class="{ 'echo-markdown--article': props.article, 'echo-markdown--serif': props.serif }"
+  >
     <div v-if="!rendererReady && props.content" class="markdown-renderer-fallback">
       {{ props.content }}
     </div>
@@ -10,16 +14,29 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import router from '@/router'
+import type { ArticleHeading } from '@/utils/reading'
 import { loadedMarkdown, preloadMarkdown } from '../core/loader'
 import type { MarkdownModule } from '../core/loader'
 import type { MarkdownLabels } from '../core/markdown'
 import '../styles/markdown.scss'
 
-const props = defineProps<{
-  content: string
+const props = withDefaults(
+  defineProps<{
+    content: string
+    article?: boolean
+    serif?: boolean
+  }>(),
+  {
+    article: false,
+    serif: false,
+  },
+)
+
+const emit = defineEmits<{
+  (e: 'headings', items: ArticleHeading[]): void
 }>()
 
 const rootRef = ref<HTMLElement | null>(null)
@@ -56,6 +73,25 @@ const currentLabels = (): MarkdownLabels => ({
   echoRefFallbackLabel: echoRefFallbackLabel.value,
 })
 
+const syncHeadingAnchors = async () => {
+  await nextTick()
+  if (disposed || !rootRef.value) return
+  const nodes = rootRef.value.querySelectorAll<HTMLHeadingElement>('h2, h3')
+  const items: ArticleHeading[] = []
+  nodes.forEach((node, idx) => {
+    const text = (node.textContent ?? '').trim()
+    if (!text) return
+    const id = `echo-heading-${idx}`
+    node.id = id
+    items.push({
+      id,
+      level: node.tagName === 'H3' ? 3 : 2,
+      text,
+    })
+  })
+  emit('headings', items)
+}
+
 const renderContent = async () => {
   if (disposed) return
   const currentSequence = ++renderSequence
@@ -63,6 +99,7 @@ const renderContent = async () => {
   if (!content) {
     html.value = ''
     rendererReady.value = true
+    emit('headings', [])
     return
   }
 
@@ -76,6 +113,7 @@ const renderContent = async () => {
   const labels = currentLabels()
   html.value = markdownCore.renderMarkdownSync(content, labels)
   rendererReady.value = true
+  void syncHeadingAnchors()
 
   if (!markdownCore.isHighlighterReady() && markdownCore.needsHighlight(content)) {
     // The coloured swap keeps the same text and line boxes, so it cannot move
@@ -83,6 +121,7 @@ const renderContent = async () => {
     const highlighted = await markdownCore.renderMarkdown(content, labels)
     if (disposed || currentSequence !== renderSequence) return
     html.value = highlighted
+    void syncHeadingAnchors()
   }
 }
 

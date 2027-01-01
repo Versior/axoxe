@@ -79,6 +79,20 @@ declare namespace App {
         height?: number
         content_type?: string
       }
+      type ThumbCacheStats = {
+        file_count: number
+        total_bytes: number
+      }
+      type ThumbCacheClearResult = {
+        removed_count: number
+        freed_bytes: number
+      }
+      type ThumbCacheWarmResult = {
+        generated: number
+        skipped: number
+        failed: number
+        total: number
+      }
     }
   }
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/lin-snow/ech0/internal/authz"
 	"github.com/lin-snow/ech0/internal/config"
 	authModel "github.com/lin-snow/ech0/internal/model/auth"
+	commonModel "github.com/lin-snow/ech0/internal/model/common"
 	fileModel "github.com/lin-snow/ech0/internal/model/file"
 	"github.com/lin-snow/ech0/internal/storage"
 	logUtil "github.com/lin-snow/ech0/pkg/log"
@@ -369,4 +370,124 @@ func buildThumbnailJPEG(rawBytes []byte, targetWidth int) ([]byte, error) {
 		return nil, errThumbFallbackOriginal
 	}
 	return out.Bytes(), nil
+}
+
+func (s *FileService) requireAdminForThumbOps(ctx context.Context) error {
+	userID := viewer.MustFromContext(ctx).UserID()
+	if userID == "" {
+		return errors.New(commonModel.NO_PERMISSION_DENIED)
+	}
+	user, err := s.commonRepository.GetUserByUserId(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if !user.IsAdmin {
+		return errors.New(commonModel.NO_PERMISSION_DENIED)
+	}
+	return nil
+}
+
+func (s *FileService) GetThumbnailCacheStats(ctx context.Context) (commonModel.ThumbCacheStatsDto, error) {
+	if err := s.requireAdminForThumbOps(ctx); err != nil {
+		return commonModel.ThumbCacheStatsDto{}, err
+	}
+	entries, err := os.ReadDir(thumbCacheDir())
+	if err != nil {
+		if os.IsNotExist(err) {
+			return commonModel.ThumbCacheStatsDto{}, nil
+		}
+		return commonModel.ThumbCacheStatsDto{}, err
+	}
+	var stats commonModel.ThumbCacheStatsDto
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".jpg") {
+			continue
+		}
+		info, infoErr := entry.Info()
+		if infoErr != nil {
+			continue
+		}
+		stats.FileCount++
+		stats.TotalBytes += info.Size()
+	}
+	return stats, nil
+}
+
+func (s *FileService) ClearThumbnailCache(ctx context.Context) (commonModel.ThumbCacheClearDto, error) {
+	if err := s.requireAdminForThumbOps(ctx); err != nil {
+		return commonModel.ThumbCacheClearDto{}, err
+	}
+	dir := thumbCacheDir()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return commonModel.ThumbCacheClearDto{}, nil
+		}
+		return commonModel.ThumbCacheClearDto{}, err
+	}
+	var res commonModel.ThumbCacheClearDto
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if !strings.HasSuffix(name, ".jpg") && !strings.HasSuffix(name, ".tmp") {
+			continue
+		}
+		var sz int64
+		if info, infoErr := entry.Info(); infoErr == nil {
+			sz = info.Size()
+		}
+		if rmErr := os.Remove(filepath.Join(dir, name)); rmErr == nil {
+			res.RemovedCount++
+			res.FreedBytes += sz
+		}
+	}
+	return res, nil
+}
+
+func (s *FileService) WarmThumbnailCache(ctx context.Context) (commonModel.ThumbCacheWarmDto, error) {
+	if err := s.requireAdminForThumbOps(ctx); err != nil {
+		return commonModel.ThumbCacheWarmDto{}, err
+	}
+	const warmLimit = 200
+	var candidates []fileModel.File
+	for _, st := range []storage.StorageType{storage.StorageTypeLocal, storage.StorageTypeObject} {
+		files, _, err := s.fileRepository.ListByStorageTypeAndSearch(ctx, string(st), "", 1, warmLimit)
+		if err != nil {
+			continue
+		}
+		candidates = append(candidates, files...)
+	}
+
+	var result commonModel.ThumbCacheWarmDto
+	for i := range candidates {
+		if ctx.Err() != nil {
+			break
+		}
+		rec := candidates[i]
+		if !isThumbEligible(&rec) {
+			continue
+		}
+		result.Total++
+		if rec.Width > 0 && rec.Width <= thumbWidthMedium && rec.Size > 0 && rec.Size <= thumbSmallSkipSz {
+			result.Skipped++
+			continue
+		}
+		cachePath := thumbCachePath(rec.ID, thumbWidthMedium)
+		if info, err := os.Stat(cachePath); err == nil && info.Size() > 0 {
+			result.Skipped++
+			continue
+		}
+		if _, err := s.ensureThumbnail(ctx, &rec, thumbWidthMedium, cachePath); err != nil {
+			if errors.Is(err, errThumbFallbackOriginal) {
+				result.Skipped++
+			} else {
+				result.Failed++
+			}
+		} else {
+			result.Generated++
+		}
+	}
+	return result, nil
 }

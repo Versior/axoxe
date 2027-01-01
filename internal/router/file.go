@@ -87,4 +87,29 @@ func registerFile(api *apiRegistry, h *handler.Bundle, revoker authService.Token
 		Summary:     "获取对象存储直传预签名 URL",
 		Tags:        []string{"File"},
 	}, h.FileHandler.GetFilePresignURL)
+
+	adminStorage := secured(revoker, authz.ScopeAdminStorage)
+	api.route(adminStorage, huma.Operation{
+		OperationID: "file-thumbs-stats",
+		Method:      http.MethodGet,
+		Path:        "/storage/thumbs/stats",
+		Summary:     "获取缩略图缓存统计",
+		Tags:        []string{"File"},
+	}, h.FileHandler.GetThumbnailCacheStats)
+
+	api.route(adminStorage, huma.Operation{
+		OperationID: "file-thumbs-clear",
+		Method:      http.MethodDelete,
+		Path:        "/storage/thumbs/cache",
+		Summary:     "清理缩略图缓存",
+		Tags:        []string{"File"},
+	}, h.FileHandler.ClearThumbnailCache)
+
+	api.route(adminStorage, huma.Operation{
+		OperationID: "file-thumbs-warm",
+		Method:      http.MethodPost,
+		Path:        "/storage/thumbs/warm",
+		Summary:     "预热历史图片缩略图缓存",
+		Tags:        []string{"File"},
+	}, h.FileHandler.WarmThumbnailCache)
 }

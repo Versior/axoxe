@@ -31,6 +31,9 @@ type Service interface {
 	StreamFileByID(ctx *gin.Context, id string)
 	StreamFileByPath(ctx *gin.Context, query commonModel.FilePathStreamQueryDto)
 	ServeThumbnail(ctx *gin.Context, id string, requestedWidth int)
+	GetThumbnailCacheStats(ctx context.Context) (commonModel.ThumbCacheStatsDto, error)
+	ClearThumbnailCache(ctx context.Context) (commonModel.ThumbCacheClearDto, error)
+	WarmThumbnailCache(ctx context.Context) (commonModel.ThumbCacheWarmDto, error)
 	GetFilePresignURL(ctx context.Context, dto *commonModel.GetPresignURLDto) (commonModel.PresignDto, error)
 	CleanupOrphanFiles() error
 	ConfirmTempFiles(ctx context.Context, fileIDs []string) error

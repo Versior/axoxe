@@ -42,6 +42,9 @@ const (
 	GET_HEALTHZ_SUCCESS        = "健康检查"
 	GET_S3_PRESIGN_URL_SUCCESS = "获取 S3 预签名 URL 成功"
 	GET_WEBSITE_TITLE_SUCCESS  = "获取网站标题成功"
+	GET_THUMB_STATS_SUCCESS    = "获取缩略图缓存统计成功"
+	CLEAR_THUMB_CACHE_SUCCESS  = "清理缩略图缓存成功"
+	WARM_THUMB_CACHE_SUCCESS   = "缩略图缓存预热完成"
 )
 
 const (

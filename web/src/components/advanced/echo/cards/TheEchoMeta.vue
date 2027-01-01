@@ -21,7 +21,12 @@
       </span>
       <div class="echo-meta-actions">
         <TheEchoReactions :echo="props.echo" />
-        <TheShareEchoPanel :echo-id="props.echo.id" :echo-content="props.echo.content" />
+        <TheShareEchoPanel
+          :echo-id="props.echo.id"
+          :echo-content="props.echo.content"
+          :echo-author="props.echo.username"
+          :echo-date="formatDateTime(props.echo.created_at)"
+        />
       </div>
     </div>
   </div>

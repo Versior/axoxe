@@ -14,6 +14,14 @@
           >
             {{ formatDate(props.echo.created_at) }}
           </div>
+          <span
+            v-if="props.echo.private"
+            v-tooltip="t('echoCard.privateStatus')"
+            class="echo-private-pill"
+          >
+            <Lock class="w-3 h-3" />
+            <span>{{ t('echoCard.privateBadge') }}</span>
+          </span>
           <button
             type="button"
             class="echo-open-btn flex items-center justify-center w-6 h-6 rounded-sm text-[var(--color-text-muted)] opacity-0 transition-opacity duration-150 hover:text-[var(--color-text-primary)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-border-subtle)]"
@@ -26,22 +34,33 @@
         </div>
       </div>
 
-      <div
-        v-if="!userStore.isLogin && props.echo.private"
-        v-tooltip="t('echoCard.privateStatus')"
-        class="w-7 h-7 flex items-center justify-center bg-[var(--color-bg-surface)] ring-1 ring-[var(--color-border-subtle)] ring-inset rounded-full shadow-sm"
-      >
-        <Lock class="w-4 h-4" />
-      </div>
-
-      <EchoActionMenu v-else-if="userStore.isLogin" :echo="props.echo" />
+      <EchoActionMenu v-if="userStore.isLogin" :echo="props.echo" />
     </div>
 
     <div class="timeline-content">
       <div class="px-4 py-3">
         <template v-if="isContentLeadingEcho(props.echo)">
           <div class="mx-auto w-11/12 pl-1 mb-3">
-            <TheMdPreview :content="props.echo.content" />
+            <div ref="mdBoxRef" class="echo-card-md" :class="{ 'is-collapsed': shouldCollapse }">
+              <TheMdPreview :content="props.echo.content" />
+              <div v-if="shouldCollapse" class="echo-card-md__fade" aria-hidden="true"></div>
+            </div>
+            <div v-if="isOverflowing" class="echo-card-collapse-bar">
+              <button
+                type="button"
+                class="echo-card-collapse-btn"
+                @click="isExpanded = !isExpanded"
+              >
+                {{ isExpanded ? t('echoCard.collapseFull') : t('echoCard.expandFull') }}
+              </button>
+              <button
+                type="button"
+                class="echo-card-collapse-btn is-primary"
+                @click="handleExpandEcho(echo.id)"
+              >
+                {{ t('echoCard.immersiveRead') }} →
+              </button>
+            </div>
           </div>
 
           <div :class="{ 'mx-auto w-11/12 pl-1': isAvEcho }">
@@ -63,7 +82,26 @@
           </div>
 
           <div class="mx-auto w-11/12 pl-1 mt-3">
-            <TheMdPreview :content="props.echo.content" />
+            <div ref="mdBoxRef" class="echo-card-md" :class="{ 'is-collapsed': shouldCollapse }">
+              <TheMdPreview :content="props.echo.content" />
+              <div v-if="shouldCollapse" class="echo-card-md__fade" aria-hidden="true"></div>
+            </div>
+            <div v-if="isOverflowing" class="echo-card-collapse-bar">
+              <button
+                type="button"
+                class="echo-card-collapse-btn"
+                @click="isExpanded = !isExpanded"
+              >
+                {{ isExpanded ? t('echoCard.collapseFull') : t('echoCard.expandFull') }}
+              </button>
+              <button
+                type="button"
+                class="echo-card-collapse-btn is-primary"
+                @click="handleExpandEcho(echo.id)"
+              >
+                {{ t('echoCard.immersiveRead') }} →
+              </button>
+            </div>
           </div>
         </template>
 
@@ -76,7 +114,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
 import { useUserStore } from '@/stores'
 import { TheMdPreview } from '@/components/advanced/md'
 import Lock from '@/components/icons/lock.vue'
@@ -110,6 +156,49 @@ const isAvEcho = computed(
 const userStore = useUserStore()
 
 const router = useRouter()
+
+const COLLAPSE_HEIGHT_THRESHOLD_PX = 420
+const mdBoxRef = ref<HTMLElement | null>(null)
+const isOverflowing = ref(false)
+const isExpanded = ref(false)
+const shouldCollapse = computed(() => isOverflowing.value && !isExpanded.value)
+let resizeObserver: ResizeObserver | null = null
+
+const measureOverflow = () => {
+  const el = mdBoxRef.value
+  if (!el) return
+  isOverflowing.value = el.scrollHeight > COLLAPSE_HEIGHT_THRESHOLD_PX
+}
+
+watch(
+  () => props.echo.id,
+  () => {
+    isExpanded.value = false
+    void nextTick(measureOverflow)
+  },
+)
+
+watch(
+  () => props.echo.content,
+  () => {
+    void nextTick(measureOverflow)
+  },
+)
+
+onMounted(() => {
+  void nextTick(() => {
+    measureOverflow()
+    if (typeof ResizeObserver !== 'undefined' && mdBoxRef.value) {
+      resizeObserver = new ResizeObserver(measureOverflow)
+      resizeObserver.observe(mdBoxRef.value)
+    }
+  })
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
 
 const handleExpandEcho = (echoId: string) => {
   router.push({
@@ -164,6 +253,73 @@ const handleExpandEcho = (echoId: string) => {
   width: var(--axis-line-width);
   background-color: var(--color-border-subtle);
   pointer-events: none;
+}
+
+.echo-private-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: 0.25rem;
+  padding: 0.08rem 0.48rem;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.echo-card-md {
+  position: relative;
+}
+
+.echo-card-md.is-collapsed {
+  max-height: 21rem;
+  overflow: hidden;
+}
+
+.echo-card-md__fade {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 5rem;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--color-bg-canvas) 92%);
+}
+
+.echo-card-collapse-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.echo-card-collapse-btn {
+  padding: 0.22rem 0.7rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 999px;
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.echo-card-collapse-btn:hover {
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border-subtle));
+}
+
+.echo-card-collapse-btn.is-primary {
+  background: var(--color-accent-soft);
+  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  color: var(--color-accent);
+  font-weight: 500;
 }
 
 @media (hover: hover) {

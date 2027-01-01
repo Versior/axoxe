@@ -176,6 +176,7 @@ func collectSite(ctx context.Context, deps Deps, data *dataset) error {
 	}
 	data.site = capsule.Site{
 		SiteTitle:     system.SiteTitle,
+		SiteBio:       system.SiteBio,
 		ServerLogo:    system.ServerLogo,
 		ServerName:    system.ServerName,
 		ServerURL:     system.ServerURL,

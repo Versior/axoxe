@@ -118,3 +118,24 @@ export function fetchDownloadFileByPath(query: App.Api.File.FilePathStreamQuery)
     method: 'GET',
   })
 }
+
+export function fetchGetThumbCacheStats() {
+  return request<App.Api.File.ThumbCacheStats>({
+    url: '/storage/thumbs/stats',
+    method: 'GET',
+  })
+}
+
+export function fetchClearThumbCache() {
+  return request<App.Api.File.ThumbCacheClearResult>({
+    url: '/storage/thumbs/cache',
+    method: 'DELETE',
+  })
+}
+
+export function fetchWarmThumbCache() {
+  return request<App.Api.File.ThumbCacheWarmResult>({
+    url: '/storage/thumbs/warm',
+    method: 'POST',
+  })
+}

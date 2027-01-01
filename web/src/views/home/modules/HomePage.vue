@@ -45,7 +45,31 @@
                 <kbd class="home-quick-capture__kbd">N</kbd>
               </button>
 
-              <TheEchos compact :scroll-target="mainColumn" />
+              <div
+                class="home-feed-tabs"
+                role="tablist"
+                :aria-label="t('homeFeed.lengthFilterLabel')"
+              >
+                <button
+                  v-for="tab in lengthFilterTabs"
+                  :key="tab.value"
+                  type="button"
+                  role="tab"
+                  class="home-feed-tab"
+                  :class="{ 'is-active': feedLengthFilter === tab.value }"
+                  :aria-selected="feedLengthFilter === tab.value"
+                  @click="feedLengthFilter = tab.value"
+                >
+                  {{ tab.label }}
+                </button>
+              </div>
+
+              <TheEchos
+                compact
+                :scroll-target="mainColumn"
+                :length-filter="feedLengthFilter"
+                :focused-echo-id="focusedEchoId"
+              />
             </template>
 
             <div v-else-if="activeTab === 'status'" class="home-content-block home-status-widgets">
@@ -80,6 +104,16 @@
     </div>
     <TheCommandPalette v-model="paletteOpen" />
     <TheChatLauncher v-model="chatLauncherOpen" />
+    <button
+      v-if="isLogin && activeTab !== 'publish'"
+      type="button"
+      class="home-mobile-fab"
+      :class="{ 'is-hidden': fabHidden }"
+      :aria-label="t('homeTop.quickCapturePlaceholder')"
+      @click="openQuickCompose"
+    >
+      <Write class="w-5 h-5" />
+    </button>
   </div>
 </template>
 
@@ -92,10 +126,18 @@ import TheEchos from './TheEchos.vue'
 import TheCommandPalette from './TheCommandPalette.vue'
 import TheChatLauncher from './TheChatLauncher.vue'
 import { defineAsyncComponent, onMounted, ref, onBeforeUnmount, computed, watch } from 'vue'
-import { useEchoStore, useUserStore, useSettingStore, useConnectStore } from '@/stores'
+import {
+  useEchoStore,
+  useUserStore,
+  useSettingStore,
+  useConnectStore,
+  useEditorStore,
+} from '@/stores'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
+import Write from '@/components/icons/write.vue'
+import { analyzeReadingStats } from '@/utils/reading'
 import {
   TheCommentWidget,
   TheConnectWidget,
@@ -114,6 +156,7 @@ const userStore = useUserStore()
 const settingStore = useSettingStore()
 const echoStore = useEchoStore()
 const connectStore = useConnectStore()
+const editorStore = useEditorStore()
 const { isLogin } = storeToRefs(userStore)
 const { AgentSetting } = storeToRefs(settingStore)
 const { searchingMode, isFilteringMode } = storeToRefs(echoStore)
@@ -143,6 +186,25 @@ const mainColumn = ref<HTMLElement | null>(null)
 
 const paletteOpen = ref<boolean>(false)
 const chatLauncherOpen = ref<boolean>(false)
+const feedLengthFilter = ref<'all' | 'short' | 'long'>('all')
+const focusedEchoId = ref<string | null>(null)
+const fabHidden = ref(false)
+let lastWindowScrollY = 0
+
+const lengthFilterTabs = computed(() => [
+  { value: 'all' as const, label: String(t('homeFeed.filterAll')) },
+  { value: 'short' as const, label: String(t('homeFeed.filterShort')) },
+  { value: 'long' as const, label: String(t('homeFeed.filterLong')) },
+])
+
+const visibleEchoList = computed(() => {
+  if (feedLengthFilter.value === 'all') return echoStore.echoList
+  return echoStore.echoList.filter((item) => {
+    const isLong = analyzeReadingStats(item.content).isLongArticle
+    return feedLengthFilter.value === 'long' ? isLong : !isLong
+  })
+})
+
 const chatAvailable = computed(
   () => isLogin.value && userStore.user?.is_admin === true && AgentSetting.value.enable,
 )
@@ -150,6 +212,33 @@ const chatAvailable = computed(
 const openQuickCompose = () => {
   if (!isLogin.value) return
   void router.push({ name: 'home', query: { ...route.query, tab: 'publish' } })
+}
+
+const handleWindowScrollForFab = () => {
+  const y = window.scrollY
+  if (y < 60) {
+    fabHidden.value = false
+  } else if (y > lastWindowScrollY + 12) {
+    fabHidden.value = true
+  } else if (y < lastWindowScrollY - 12) {
+    fabHidden.value = false
+  }
+  lastWindowScrollY = y
+}
+
+const moveKeyboardFocus = (delta: 1 | -1) => {
+  const list = visibleEchoList.value
+  if (list.length === 0) return
+  const currentIdx = focusedEchoId.value
+    ? list.findIndex((item) => item.id === focusedEchoId.value)
+    : -1
+  let nextIdx = currentIdx < 0 ? (delta > 0 ? 0 : list.length - 1) : currentIdx + delta
+  nextIdx = Math.max(0, Math.min(list.length - 1, nextIdx))
+  const target = list[nextIdx]
+  if (!target) return
+  focusedEchoId.value = target.id
+  const rowEl = document.querySelector<HTMLElement>(`[data-echo-id="${target.id}"]`)
+  rowEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
 }
 
 const isEditableTarget = (target: EventTarget | null): boolean => {
@@ -176,10 +265,10 @@ const handleGlobalKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
     if (paletteOpen.value) paletteOpen.value = false
     if (chatLauncherOpen.value) chatLauncherOpen.value = false
+    if (focusedEchoId.value) focusedEchoId.value = null
     return
   }
   if (
-    isLogin.value &&
     !paletteOpen.value &&
     !chatLauncherOpen.value &&
     !event.metaKey &&
@@ -187,12 +276,35 @@ const handleGlobalKeydown = (event: KeyboardEvent) => {
     !event.altKey &&
     !event.shiftKey &&
     !event.isComposing &&
-    event.key.toLowerCase() === 'n' &&
-    activeTab.value !== 'publish' &&
     !isEditableTarget(event.target)
   ) {
-    event.preventDefault()
-    openQuickCompose()
+    const key = event.key.toLowerCase()
+    if (event.key === '/') {
+      event.preventDefault()
+      paletteOpen.value = true
+      return
+    }
+    if (isLogin.value && key === 'n' && activeTab.value !== 'publish') {
+      event.preventDefault()
+      openQuickCompose()
+      return
+    }
+    if (activeTab.value === 'home') {
+      if (key === 'j') {
+        event.preventDefault()
+        moveKeyboardFocus(1)
+        return
+      }
+      if (key === 'k') {
+        event.preventDefault()
+        moveKeyboardFocus(-1)
+        return
+      }
+      if (event.key === 'Enter' && focusedEchoId.value) {
+        event.preventDefault()
+        void router.push({ name: 'echo', params: { echoId: focusedEchoId.value } })
+      }
+    }
   }
 }
 
@@ -209,23 +321,44 @@ const prefetchHeavyChunks = () => {
   }
 }
 
+const consumePwaShareTarget = () => {
+  if (!isLogin.value) return
+  const title = String(route.query.share_title ?? '').trim()
+  const text = String(route.query.share_text ?? '').trim()
+  const url = String(route.query.share_url ?? '').trim()
+  if (!title && !text && !url) return
+
+  const parts = [title, text, url].filter(Boolean)
+  const existing = editorStore.echoToAdd.content.trim()
+  editorStore.echoToAdd.content = existing ? `${existing}\n\n${parts.join('\n')}` : parts.join('\n')
+  const nextQuery = { ...route.query }
+  delete nextQuery.share_title
+  delete nextQuery.share_text
+  delete nextQuery.share_url
+  nextQuery.tab = 'publish'
+  void router.replace({ name: 'home', query: nextQuery })
+}
+
 onMounted(() => {
   if (mainColumn.value) {
     mainColumn.value.scrollLeft = 0
   }
+  consumePwaShareTarget()
   window.addEventListener('keydown', handleGlobalKeydown)
+  window.addEventListener('scroll', handleWindowScrollForFab, { passive: true })
   prefetchHeavyChunks()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleGlobalKeydown)
+  window.removeEventListener('scroll', handleWindowScrollForFab)
 })
 </script>
 
 <style scoped>
 .home-page {
   --home-canvas: var(--color-bg-canvas, #f5f3ef);
-  --home-accent: #e07020;
+  --home-accent: var(--color-accent, #e07020);
   --home-main-max: 34rem;
 
   min-height: 100dvh;
@@ -414,6 +547,74 @@ onBeforeUnmount(() => {
   font-family: var(--font-family-mono, monospace);
   font-size: 0.68rem;
   color: var(--color-text-secondary);
+}
+
+.home-feed-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.15rem 0 0.6rem;
+  padding: 0.18rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-muted) 65%, transparent);
+}
+
+.home-feed-tab {
+  padding: 0.2rem 0.68rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.home-feed-tab:hover {
+  color: var(--color-text-primary);
+}
+
+.home-feed-tab.is-active {
+  background: var(--color-bg-surface);
+  color: var(--color-accent);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.home-mobile-fab {
+  position: fixed;
+  right: 1.15rem;
+  bottom: 1.35rem;
+  z-index: 45;
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-bg-surface);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition:
+    transform 0.22s ease,
+    opacity 0.22s ease;
+}
+
+.home-mobile-fab.is-hidden {
+  opacity: 0;
+  transform: translateY(1rem) scale(0.9);
+  pointer-events: none;
+}
+
+@media (width >= 820px) {
+  .home-mobile-fab {
+    display: none;
+  }
 }
 
 .home-content-block--publish {

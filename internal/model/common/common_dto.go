@@ -131,3 +131,20 @@ type FileTreeResultDto struct {
 type GetWebsiteTitleDto struct {
 	WebSiteURL string `json:"website_url" form:"website_url" binding:"required"`
 }
+
+type ThumbCacheStatsDto struct {
+	FileCount  int   `json:"file_count"`
+	TotalBytes int64 `json:"total_bytes"`
+}
+
+type ThumbCacheClearDto struct {
+	RemovedCount int   `json:"removed_count"`
+	FreedBytes   int64 `json:"freed_bytes"`
+}
+
+type ThumbCacheWarmDto struct {
+	Generated int `json:"generated"`
+	Skipped   int `json:"skipped"`
+	Failed    int `json:"failed"`
+	Total     int `json:"total"`
+}

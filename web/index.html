@@ -88,6 +88,10 @@
         try {
           const saved = JSON.parse(localStorage.getItem('themeMode'))
           if (saved === 'light' || saved === 'sunny' || saved === 'dark') theme = saved
+          const savedAccent = JSON.parse(localStorage.getItem('themeAccent'))
+          if (savedAccent === 'teal' || savedAccent === 'indigo' || savedAccent === 'pine') {
+            document.documentElement.dataset.accent = savedAccent
+          }
         } catch {
           // Malformed storage: fall through to the light default.
         }

@@ -463,6 +463,7 @@ func (s *session) applySite(ctx context.Context) error {
 		capsule string
 	}{
 		{"site_title", &current.SiteTitle, site.SiteTitle},
+		{"site_bio", &current.SiteBio, site.SiteBio},
 		{"server_logo", &current.ServerLogo, site.ServerLogo},
 		{"server_name", &current.ServerName, site.ServerName},
 		{"server_url", &current.ServerURL, site.ServerURL},
@@ -478,6 +479,7 @@ func (s *session) applySite(ctx context.Context) error {
 	pristine := coreSetting.System.Pristine()
 	defaults := map[string]string{
 		"site_title":     pristine.SiteTitle,
+		"site_bio":       pristine.SiteBio,
 		"server_logo":    pristine.ServerLogo,
 		"server_name":    pristine.ServerName,
 		"server_url":     pristine.ServerURL,

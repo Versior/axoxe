@@ -5,6 +5,7 @@ package model
 
 type SystemSettingDto struct {
 	SiteTitle             string   `json:"site_title"`
+	SiteBio               string   `json:"site_bio"`
 	ServerLogo            string   `json:"server_logo"`
 	ServerLogoFileID      string   `json:"server_logo_file_id"`
 	ServerName            string   `json:"server_name"`

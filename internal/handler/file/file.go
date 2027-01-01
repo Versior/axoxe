@@ -50,14 +50,18 @@ type (
 	GetFilePresignURLInput struct {
 		Body commonModel.GetPresignURLDto
 	}
+	EmptyThumbInput struct{}
 )
 
 type (
-	FileListOutput = commonModel.Result[commonModel.FileListResultDto]
-	FileTreeOutput = commonModel.Result[commonModel.FileTreeResultDto]
-	FileOutput     = commonModel.Result[commonModel.FileDto]
-	PresignOutput  = commonModel.Result[commonModel.PresignDto]
-	EmptyOutput    = commonModel.Result[any]
+	FileListOutput        = commonModel.Result[commonModel.FileListResultDto]
+	FileTreeOutput        = commonModel.Result[commonModel.FileTreeResultDto]
+	FileOutput            = commonModel.Result[commonModel.FileDto]
+	PresignOutput         = commonModel.Result[commonModel.PresignDto]
+	ThumbCacheStatsOutput = commonModel.Result[commonModel.ThumbCacheStatsDto]
+	ThumbCacheClearOutput = commonModel.Result[commonModel.ThumbCacheClearDto]
+	ThumbCacheWarmOutput  = commonModel.Result[commonModel.ThumbCacheWarmDto]
+	EmptyOutput           = commonModel.Result[any]
 )
 
 func (fileHandler *FileHandler) ListFiles(ctx context.Context, in *ListFilesInput) (FileListOutput, error) {
@@ -161,4 +165,37 @@ func (fileHandler *FileHandler) ServeThumbnail(ctx *gin.Context) {
 	}
 	width, _ := strconv.Atoi(ctx.Query("w"))
 	fileHandler.fileService.ServeThumbnail(ctx, id, width)
+}
+
+func (fileHandler *FileHandler) GetThumbnailCacheStats(
+	ctx context.Context,
+	_ *EmptyThumbInput,
+) (ThumbCacheStatsOutput, error) {
+	res, err := fileHandler.fileService.GetThumbnailCacheStats(ctx)
+	if err != nil {
+		return ThumbCacheStatsOutput{}, err
+	}
+	return commonModel.OK(res, commonModel.GET_THUMB_STATS_SUCCESS), nil
+}
+
+func (fileHandler *FileHandler) ClearThumbnailCache(
+	ctx context.Context,
+	_ *EmptyThumbInput,
+) (ThumbCacheClearOutput, error) {
+	res, err := fileHandler.fileService.ClearThumbnailCache(ctx)
+	if err != nil {
+		return ThumbCacheClearOutput{}, err
+	}
+	return commonModel.OK(res, commonModel.CLEAR_THUMB_CACHE_SUCCESS), nil
+}
+
+func (fileHandler *FileHandler) WarmThumbnailCache(
+	ctx context.Context,
+	_ *EmptyThumbInput,
+) (ThumbCacheWarmOutput, error) {
+	res, err := fileHandler.fileService.WarmThumbnailCache(ctx)
+	if err != nil {
+		return ThumbCacheWarmOutput{}, err
+	}
+	return commonModel.OK(res, commonModel.WARM_THUMB_CACHE_SUCCESS), nil
 }

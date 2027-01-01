@@ -10,13 +10,14 @@
     <TheFirstEchoCard v-if="showFirstEchoCard" @dismiss="dismissFirstEchoCard" />
 
     <EchoTimelineList
-      v-if="scrollModeReady && echoStore.echoList.length > 0"
+      v-if="scrollModeReady && displayedEchoList.length > 0"
       :key="useWindowScroll ? 'window' : 'element'"
-      :items="echoStore.echoList"
+      :items="displayedEchoList"
       :scroll-target="scrollTarget ?? null"
       :use-window="useWindowScroll"
       :busy="echoStore.isLoadingMore"
       :signature="echoStore.loadedSignature"
+      :focused-echo-id="props.focusedEchoId ?? null"
     />
 
     <!--
@@ -161,6 +162,7 @@ import {
 import { localStg } from '@/utils/storage'
 import TheLoadingIndicator from '@/components/common/TheLoadingIndicator.vue'
 import TheBackTop from '@/components/advanced/TheBackTop.vue'
+import { analyzeReadingStats } from '@/utils/reading'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -168,9 +170,19 @@ import { useRoute, useRouter } from 'vue-router'
 const props = defineProps<{
   scrollTarget?: HTMLElement | null
   compact?: boolean
+  lengthFilter?: 'all' | 'short' | 'long'
+  focusedEchoId?: string | null
 }>()
 
 const echoStore = useEchoStore()
+const displayedEchoList = computed(() => {
+  const mode = props.lengthFilter ?? 'all'
+  if (mode === 'all') return echoStore.echoList
+  return echoStore.echoList.filter((item) => {
+    const isLong = analyzeReadingStats(item.content).isLongArticle
+    return mode === 'long' ? isLong : !isLong
+  })
+})
 const settingStore = useSettingStore()
 const route = useRoute()
 const router = useRouter()
@@ -201,7 +213,8 @@ const showEmptyState = computed(
     !showChecklist.value &&
     !echoStore.isLoading &&
     echoStore.loadError !== 'first' &&
-    echoStore.total === 0,
+    (echoStore.total === 0 ||
+      (props.lengthFilter && props.lengthFilter !== 'all' && displayedEchoList.value.length === 0)),
 )
 
 const dismissFirstEchoCard = () => {

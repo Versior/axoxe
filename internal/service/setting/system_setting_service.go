@@ -102,6 +102,7 @@ func (settingService *SettingService) UpdateSetting(
 
 		var setting model.SystemSetting
 		setting.SiteTitle = newSetting.SiteTitle
+		setting.SiteBio = strings.TrimSpace(newSetting.SiteBio)
 		setting.ServerLogo = newSetting.ServerLogo
 		setting.ServerName = newSetting.ServerName
 		setting.ServerURL = urlUtil.TrimURL(newSetting.ServerURL)
