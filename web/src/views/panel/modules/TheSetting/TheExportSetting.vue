@@ -164,7 +164,7 @@ const downloadSnapshot = async () => {
     const url = buildExportDownloadUrl(res.data.ticket, res.data.format || format)
     const link = document.createElement('a')
     link.href = url
-    link.download = snapshotFileName.value || `ech0-${format}-${Date.now()}.zip`
+    link.download = snapshotFileName.value || `axoxe-${format}-${Date.now()}.zip`
     link.rel = 'noopener'
     link.style.display = 'none'
     document.body.appendChild(link)

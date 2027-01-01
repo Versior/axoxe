@@ -25,7 +25,7 @@
           @pointerup="onPointerUp"
           @pointercancel="onPointerUp"
         >
-          <img class="about-sticker__img" src="@/assets/brand/axoxe.svg" alt="" draggable="false" />
+          <img class="about-sticker__img" :src="brandLogo" alt="" draggable="false" />
         </span>
 
         <div class="about-colophon__body">
@@ -92,10 +92,12 @@
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSettingStore } from '@/stores'
+import { resolveDefaultBrandLogo } from '@/service/request/shared'
 import Arrow from '@/components/icons/arrow.vue'
 
 const { t } = useI18n()
 const settingStore = useSettingStore()
+const brandLogo = computed(() => resolveDefaultBrandLogo())
 
 const stickerRef = ref<HTMLElement | null>(null)
 const dragging = ref(false)
@@ -223,16 +225,12 @@ const commitURL = computed(() => `${repoURL.value}/tree/${commit.value}`)
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 0.55rem;
-  box-shadow: var(--shadow-sm);
   pointer-events: none;
   user-select: none;
-  transition:
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+  transition: transform 0.2s ease;
 }
 
 .about-sticker.is-dragging .about-sticker__img {
-  box-shadow: var(--shadow-md);
   transform: scale(1.06);
 }
 

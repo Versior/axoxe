@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2025-2026 lin-snow
 
+import { getActivePinia } from 'pinia'
 import { localStg } from '@/utils/storage'
 import { useAuthStore } from '@/stores/auth'
+import { useThemeStore } from '@/stores/theme'
 import { i18n } from '@/locales'
 import { getVisitorId } from '@/utils/visitor'
 import defaultLogo from '@/assets/brand/axoxe.svg'
+import defaultLogoDark from '@/assets/brand/axoxe-dark.svg'
 
 export function buildCommonHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
@@ -48,7 +51,14 @@ const getServiceBaseUrl = () => {
   return baseUrl.replace(/\/+$/, '')
 }
 
-export const resolveAvatarUrl = (rawUrl?: string, fallback = defaultLogo) => {
+export const resolveDefaultBrandLogo = () => {
+  if (getActivePinia()) {
+    return useThemeStore().theme === 'dark' ? defaultLogoDark : defaultLogo
+  }
+  return defaultLogo
+}
+
+export const resolveAvatarUrl = (rawUrl?: string, fallback?: string) => {
   const value = (rawUrl || '').trim()
   if (
     !value ||
@@ -57,7 +67,7 @@ export const resolveAvatarUrl = (rawUrl?: string, fallback = defaultLogo) => {
     value === 'Ech0.svg' ||
     value === '/Ech0.svg'
   ) {
-    return fallback
+    return fallback ?? resolveDefaultBrandLogo()
   }
 
   if (/^https?:\/\//i.test(value)) {

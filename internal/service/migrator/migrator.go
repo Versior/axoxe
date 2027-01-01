@@ -172,7 +172,7 @@ func (s *MigratorService) serveExportArtifact(ctx *gin.Context, format string) e
 		return err
 	}
 
-	filename := fmt.Sprintf("ech0-%s-%s.zip", format, time.Now().UTC().Format("2006-01-02-150405"))
+	filename := fmt.Sprintf("axoxe-%s-%s.zip", format, time.Now().UTC().Format("2006-01-02-150405"))
 
 	ctx.Writer.Header().Set("Content-Type", "application/zip")
 	ctx.Writer.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", filename))

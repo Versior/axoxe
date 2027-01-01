@@ -37,7 +37,7 @@
           @click="goDetail"
         >
           <img
-            src="@/assets/brand/axoxe.svg"
+            :src="brandLogo"
             alt="AXOXE"
             loading="lazy"
             decoding="async"
@@ -81,7 +81,7 @@ import { useI18n } from 'vue-i18n'
 import { TheMdPreview } from '@/components/advanced/md'
 import Lock from '@/components/icons/lock.vue'
 import { useSettingStore } from '@/stores'
-import { resolveAvatarUrl } from '@/service/request/shared'
+import { resolveAvatarUrl, resolveDefaultBrandLogo } from '@/service/request/shared'
 import { formatDate } from '@/utils/other'
 import { getEchoFilesBy, isContentLeadingEcho } from '@/utils/echo'
 
@@ -102,6 +102,7 @@ const { SystemSetting } = storeToRefs(settingStore)
 
 const siteName = computed(() => String(SystemSetting.value?.server_name ?? 'AXOXE'))
 const avatarUrl = computed(() => resolveAvatarUrl(SystemSetting.value?.server_logo))
+const brandLogo = computed(() => resolveDefaultBrandLogo())
 const hasMedia = computed(() => getEchoFilesBy(props.echo, { dedupeBy: 'id' }).length > 0)
 
 const goDetail = () => {

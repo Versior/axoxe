@@ -36,7 +36,7 @@
         class="flex-none opacity-70 hover:opacity-100 transition-opacity"
       >
         <img
-          src="@/assets/brand/axoxe.svg"
+          :src="brandLogo"
           alt="AXOXE"
           loading="lazy"
           decoding="async"
@@ -83,6 +83,7 @@ import TheEchoReactions from '@/components/advanced/echo/cards/TheEchoReactions.
 import { TheMdPreview } from '@/components/advanced/md'
 import { isContentLeadingEcho } from '@/utils/echo'
 import { CONNECT_PROTOCOL_V1 } from '@/utils/connectPeer'
+import { resolveDefaultBrandLogo } from '@/service/request/shared'
 import { formatDate } from '@/utils/other'
 import { computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -101,6 +102,7 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const isV1Peer = computed(() => props.echo.protocol === CONNECT_PROTOCOL_V1)
+const brandLogo = computed(() => resolveDefaultBrandLogo())
 </script>
 
 <style scoped lang="css">

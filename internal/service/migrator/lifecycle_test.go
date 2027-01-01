@@ -524,7 +524,7 @@ func TestDownloadExport(t *testing.T) {
 			c, w := newGinCtx(t)
 			require.NoError(t, s.DownloadExport(c, helpers.CtxAsUser(adminID), tc.format))
 			assert.Equal(t, tc.want, w.Body.Bytes(), "format=%q", tc.format)
-			assert.Contains(t, w.Header().Get("Content-Disposition"), "ech0-")
+			assert.Contains(t, w.Header().Get("Content-Disposition"), "axoxe-")
 		}
 	})
 

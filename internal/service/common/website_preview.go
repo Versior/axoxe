@@ -23,7 +23,7 @@ const (
 	maxPreviewTitleRunes     = 140
 	maxPreviewDescRunes      = 240
 	maxPreviewSiteNameRunes  = 64
-	websitePreviewUA         = "Mozilla/5.0 (compatible; AXOXE-LinkPreview/1.0; +https://github.com/lin-snow/Ech0)"
+	websitePreviewUA         = "Mozilla/5.0 (compatible; AXOXE-LinkPreview/1.0; +https://github.com/Versior/axoxe)"
 )
 
 func (s *CommonService) GetWebsitePreview(_ context.Context, websiteURL string) (commonModel.WebsitePreviewDto, error) {

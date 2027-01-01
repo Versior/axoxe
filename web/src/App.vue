@@ -71,7 +71,8 @@ const toasterTheme = computed(() => (theme.value === 'dark' ? 'dark' : 'light'))
 const sunnyVideoSrc = ref('')
 let sunnyVideoLoading = false
 
-const DEFAULT_FAVICON = new URL('./assets/brand/favicon.ico', import.meta.url).href
+const DEFAULT_FAVICON_LIGHT = new URL('./assets/brand/axoxe.svg', import.meta.url).href
+const DEFAULT_FAVICON_DARK = new URL('./assets/brand/axoxe-dark.svg', import.meta.url).href
 const CUSTOM_STYLE_ID = 'ech0-custom-style'
 const CUSTOM_SCRIPT_ID = 'ech0-custom-script'
 useSeoHead(SystemSetting)
@@ -80,7 +81,8 @@ const updateFavicon = (logo?: string) => {
   const head = document.head
   if (!head) return
 
-  const href = resolveAvatarUrl(logo, DEFAULT_FAVICON)
+  const defaultIcon = theme.value === 'dark' ? DEFAULT_FAVICON_DARK : DEFAULT_FAVICON_LIGHT
+  const href = resolveAvatarUrl(logo, defaultIcon)
   const iconLinks = head.querySelectorAll<HTMLLinkElement>('link[rel*="icon"]')
 
   if (iconLinks.length > 0) {
@@ -97,8 +99,8 @@ const updateFavicon = (logo?: string) => {
 }
 
 watch(
-  () => SystemSetting.value.server_logo,
-  (logo) => {
+  [() => SystemSetting.value.server_logo, () => theme.value],
+  ([logo]) => {
     updateFavicon(logo)
   },
   { immediate: true },
