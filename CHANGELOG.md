@@ -14,11 +14,76 @@ For releases prior to v4.6.5, see the [GitHub releases page](https://github.com/
 
 ### Changed
 
-- Rebrand the application, documentation site, Hub, CLI help, API metadata, and Markdown documentation as AXOXE.
+- Rebrand the application, documentation, Hub, CLI help, API metadata, and Markdown documentation as AXOXE.
 - Add the approved Fraunces-based Axoxe wordmark, with matching favicon, PWA icons, and sharing cover. Existing icon URLs serve the same full-name logo for compatibility.
 - Use `axoxe` for the CLI and locally built server binary; retain the CLI's `ech0` alias and existing configuration, credential, integration, and data-format identifiers.
 - Point product source links to the AXOXE fork while preserving the upstream copyright, license, and attribution.
 - Pin frontend builds to the published pnpm 12.14.0 release; the CLI lockfile requires Bun 1.4.4 or newer.
+- **The JWT signing secret now lives in the database, so restarts and upgrades stop logging everyone out.** The first boot generates a 256-bit secret and stores it in the settings key-value table (`jwt_secret`), then every later boot reuses it; sessions, access tokens, refresh tokens and passkey state stay valid. Deleting that key and restarting is the only rotation path, and it invalidates every issued token.
+
+- **No shipped JWT secret, not even a placeholder.** The compose file, `README*`, `DEPLOYMENT.md`, the install/upgrade guides on the docs site and the release page no longer ship or recommend `JWT_SECRET="Hello Echos"`; the install commands drop the variable entirely. `charts/ech0` 1.2.0 has no secret value or Secret template at all — it only renders `extraEnv`.
+
+- **Music cards no longer fall back to a built-in Meting endpoint.** The hardcoded `https://meting.soopy.cn/api` resolver is gone, so a `meting_api` the operator never set can no longer route visitors through a third-party service. While the setting is empty, a music card for NetEase or QQ Music renders a "no music source available" notice instead of fetching, and the editor blocks publishing such a link and points to **System settings → Meting API**. Apple Music links are unaffected because they render through Apple's own embed.
+
+### Fixed
+
+- **Deleting an echo no longer deletes an attachment another echo still uses.** External files are deduplicated by URL, so two echoes can link the same `files` row; the row and its stored object are now removed only when no echo references it.
+
+- **Tag usage counts stay correct after edits and deletes.** Editing an echo no longer increments a tag that was already attached, and deleting an echo removes its `echo_tags` rows and recounts the affected tags.
+
+- **`linux/amd64` release binaries run on pre-Haswell CPUs again.** The v5.9.10 tarball was linked with the CI runner's `gcc -static`, and that runner's glibc now targets `x86-64-v3`, so the binary took a `SIGILL` on any CPU without AVX2 (an Ivy Bridge Xeon, for example) before it printed its first log line. Both release architectures are now cross-compiled with `zig cc` against musl at the baseline ISA, independent of the runner image, and CI fails if the amd64 ELF declares `x86-64-v2` or newer as required.
+
+- **`docker/build.Dockerfile` builds again.** The frontend stage now copies `web/pnpm-workspace.yaml` — pnpm 12 reads the lockfile's `overrides` from it, so the frozen install aborted with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` — and the backend stage synthesizes the `sqlite3.h` that `sqlite-vec`'s cgo binding includes from the go-sqlite3 header, exactly as the release workflow does.
+
+### Security
+
+- **The API now has a request budget, so abuse costs time instead of free resources.** Every API endpoint except static file delivery carries a fallback allowance — 300 requests per minute per anonymous address, 600 per minute per signed-in user — layered on top of per-feature budgets: sign-in is capped at 30 tries per 15 minutes per address and 10 per 15 minutes per username, and registration at 10 accounts per hour per address. The limiter is a sliding window kept in memory (a self-hosted instance is one process; persisting it would let an attacker lock an account across restarts), a successful sign-in refunds only its own slot, and refusals answer `429` with `Retry-After`, `error_code` `RATE_LIMITED` and the localizable `auth.rate_limited` message. Forwarding headers are trusted only when the peer is an internal address and only for the hops a trusted proxy appended, so rotating `X-Forwarded-For` no longer buys a fresh bucket — this also closes the same spoofing hole in the existing MCP, reaction and OAuth limits. No new environment variable: the budgets and the proxy trust rule are fixed in code.
+
+- **Sign-in failures no longer reveal whether an account exists.** An unknown username, a missing local credentials row and a wrong password all answer `用户名或密码错误` instead of `用户不存在` / `密码错误`, and every failure is charged against the same budgets, so probing names costs as much as guessing passwords.
+
+- **Backups, capsules and migration uploads are no longer downloadable without authentication.** `GET /api/files` served the whole local storage root through `http.Dir`, directory listings included, and the migrator wrote its artifacts *inside* that root (`data/files/snapshots`, `.../capsules`, `.../tmp`). Anyone who could reach the instance could list `/api/files/snapshots/` and pull the latest archive, which contains `ech0.db` (every account's bcrypt hash, every access token in plaintext, private echoes, comment e-mails) plus `app.log`, then replay a stolen admin-scoped token — a full takeover with no credentials (GHSA-wf64-3cg7-m333). Artifacts now live in `data/artifacts/{snapshots,capsules,tmp}`, outside the served tree; startup moves existing artifacts from the old locations, and capsules and snapshots keep working unchanged through the admin-checked `GET /api/migration/export/download`. `/api/files` is now backed by a restricted file system that serves only the five media category directories (`images/ audios/ videos/ documents/ files/`, the `schema` route prefixes); every other path and every directory answers 404, so nothing can be enumerated or fetched by direct link.
+
+- **Rotate credentials if an instance ever ran an exposed version with a snapshot present.** The archives above contained plaintext access tokens, the S3 access/secret keys, the OAuth2/OIDC client secret, the SMTP password and the LLM/embedding API keys. Delete and re-issue all access tokens, rotate the S3 keys, the OAuth client secret, the SMTP password and any provider API keys, and check `app.log` / reverse-proxy logs for requests to `/api/files/snapshots/`, `/api/files/tmp/` and `/api/files/capsules/` (up to and including v5.9.10). `custom_js` is also publicly readable, so review it for injected script.
+
+- **The container image no longer lets the server run as root.** `docker/entrypoint.sh`, installed by `docker/Dockerfile` (the released image) and `docker/build.Dockerfile`, starts as root only to hand `/app/data` to uid/gid `10001`, then `su-exec`s into the server as `10001` — the server process itself never has root, and release CI now proves it by starting the published image and asserting PID 1 reports uid `10001`. The target uid is fixed on purpose: the entrypoint `exec`s the server binary instead of re-entering itself, so there is no configurable uid and no re-entry guard to keep tested, and no environment variable can turn root back on. Nothing needed root: the server only writes under `/app/data` and binds the unprivileged port `6277`. The Helm chart's defaults now match (`runAsNonRoot`, `runAsUser`/`runAsGroup`/`fsGroup` `10001`, `seccompProfile: RuntimeDefault`, all capabilities dropped, `allowPrivilegeEscalation: false`), so a default chart install is accepted by namespaces with restricted pod-security enforcement. **Upgrade note:** none — a bind-mounted data directory left root-owned by an older image is handed over on first start. Where that handoff is impossible (read-only mount), startup stops with a message naming `sudo chown -R 10001:10001 /opt/ech0/data` instead of an opaque SQLite error.
+
+### Removed
+
+- **`JWT_SECRET` / `ECH0_JWT_SECRET` are no longer read.** The signing secret's single source is the database, so the environment variable cannot override it any more: setting it is ignored and logs a warning at startup (remove it). Consequently `charts/ech0` 1.2.0 drops `config.JWT_SECRET`, `config.existingSecret` and `config.existingSecretKey`, and `scripts/ech0.sh` no longer appends a `JWT_SECRET` to the generated `.env`. An instance that upgrades with the variable still set signs with the stored key from then on, so tokens issued under the old env secret are invalidated once — one last round of sign-ins.
+
+## [6.1.0] - 2026-12-27
+
+### Added
+
+- **Bidirectional `ech0-connect/1` interoperability (zero changes required on Ech0-Next).** Open-source instances now seed a stable `instance_endpoint_id` (`ep_<uuidv7>`) and expose bare camelCase `GET /api/v1/connect/profile`, anonymous public `GET /api/v1/echoes` (with `attachments`, `tags` using `label`, RFC3339 timestamps, and lookahead keyset pagination), and `GET /files/:id/content` (302 redirect for managed public Echo attachments). Existing `GET /api/connect` remains intact for legacy peers, Hub, and CLI.
+- **Dual-protocol Connect client & Explore (Hub) support.** Both backend `ConnectService` and frontend `web/src/stores/hub.ts` (`web/src/utils/connectPeer.ts`) negotiate `ech0-connect/1` first and fall back to legacy `/api/connect` + `/api/echo/page` only on 404/405/non-v1 responses (never downgrading on explicit v1 identity/URL failures). Connected peers now track `protocol`, `endpoint_id`, `status`, `last_error`, and `last_probe_at` with domain-move and `identity_changed` protections.
+- **Read-only Live Photo playback on Explore.** Ported `EchoLivePhoto.vue` and `mediaFocus.ts` from Ech0 Classic into the open-source gallery (`GalleryImageItem.vue`) and added `MotionMeta` pairing in `connectPeer.ts` for both `pair` (still + video clip, order-independent) and `single` (`?motion=true`) Live Photos.
+
+### Changed
+
+- **Explore cards and Connect widget gracefully handle v1 peers.** `TheHubEcho.vue` hides the reaction bar for `ech0-connect/1` peers, and `TheConnectWidget.vue` hides legacy echo counters/status dots when a v1 peer omits them.
+- **`GetConnect()` public metrics & `AddConnect` transaction boundary.** Public `/api/connect` now counts only public Echoes (`PrivateScope{}`), and `AddConnect` performs outbound HTTP probing outside the SQLite write transaction.
+
+### Security
+
+- **Hardened `GET /files/:id/content` 302 redirect.** Only managed (non-`external`) files attached to at least one public Echo may redirect; IDs are fast-validated (`[a-zA-Z0-9_-]{1,64}`), relative targets must stay under `/api/files/` without traversal/CRLF/backslashes, absolute targets pass `egress.Validate`, responses emit `X-Content-Type-Options: nosniff` and `Cache-Control: private, max-age=60`, and the route is rate-limited (`30, 60`).
+- **Guarded v1 peer fetching and logo URLs.** `fetchPeerProfileV1` uses `egress.NewClient(egress.Guard(), ...)` to block DNS rebinding and redirect-based SSRF, and both backend and frontend sanitize peer `logoUrl` values.
+
+## [5.9.10] - 2026-11-17
+
+### Added
+
+- **A privacy policy page is published from the admin panel.** `SystemSetting.privacy_policy` (Markdown) renders at `/privacy`; while the policy is empty the server answers 404 instead of handing back the SPA shell, so the URL can never be indexed as an empty page. `show_privacy_footer` adds the footer entry on the home timeline, the policy body supplies the document description for link previews, and the system settings page gains a Markdown editor with a plain-text preview — the page exists exactly when a policy has been written, and a content capsule carries both the policy and its footer switch.
+
+### Changed
+
+- **Loading looks like the startup screen everywhere.** The twelve-segment spinner in the timeline, the white poster spinner in video cards, the ring in the music play button, the arc beside the dashboard's version check and the spinner in the chat send button are replaced by the landing page's hopping **E-c-h-0** wordmark, sized 12/16/22 px. Plain loading text on the Echo detail page, in the comment list, on the OAuth consent page and in the user, webhook and MCP panels now renders the same wordmark above its existing label. The letters stay letters at every size, the hop stops under `prefers-reduced-motion`, and a parent class can resize or recolor it with `--spinner-size` / `--spinner-color`. Image and extension skeletons, upload/migration progress and the file browser's inline states are unchanged.
+
+### Internal
+
+- **The Helm chart is listed on Artifact Hub and published as a GHCR OCI artifact.** `Chart.yaml` gained the metadata and `artifacthub.io` annotations the listing needs (icon, `kubeVersion`, home/sources/keywords/maintainers, image tags, links, screenshot), `charts/artifacthub-repo.yml` is published to the gh-pages root by the release workflow, and `release_helm.yml` now lints and templates the chart before packaging, keeps the `artifacthub.io/images` tag in sync with the release tag and fails on drift. The same workflow pushes the packaged chart to `ghcr.io` as an OCI artifact after Chart Releaser, skipping versions that are already published, so `index.yaml` and the OCI repository stay in sync. DEPLOYMENT.md, the chart README and both installation guides document the OCI install path.
+
+- **Dependencies updated.** Go: `lipgloss` 2.1.1, AWS SDK v2 config 1.33.19 and credentials 1.21.1, `gomarkdown`, `openai-go` 3.100.0. Web: `vue-i18n` 11.4.20, `vue-router` 5.5.1, `unocss` 66.13.0, `eslint` 10.15.0, `jsdom` 31.0.1, `@vue/test-utils` 2.6.0, `postcss-html` 2.0.1. `minimatch` is forced to ≥11.0.1 in `web`, `hub` and `site` to clear a moderate globparts-amplification DoS advisory.
 
 ## [5.9.9] - 2026-11-11
 

@@ -1022,12 +1022,14 @@ func (s *FileService) DeleteFileRecord(ctx context.Context, id string) error {
 	return s.fileRepository.Delete(ctx, id)
 }
 
-func (s *FileService) CountEchoFileReferences(ctx context.Context, fileID string) (int64, error) {
-	return s.fileRepository.CountEchoFileReferences(ctx, fileID)
-}
-
 func (s *FileService) GetEchoFileVisibility(ctx context.Context, fileID string) (bool, bool, error) {
 	return s.fileRepository.GetEchoFileVisibility(ctx, fileID)
+}
+
+// DeleteFileRecordIfUnused removes a file record only when no echo still
+// references it, and reports whether the row was removed.
+func (s *FileService) DeleteFileRecordIfUnused(ctx context.Context, id string) (bool, error) {
+	return s.fileRepository.DeleteIfUnused(ctx, id)
 }
 
 func (s *FileService) DeleteStoredFile(storageType string, key string) error {

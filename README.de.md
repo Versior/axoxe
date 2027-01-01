@@ -20,7 +20,7 @@
 
 </div>
 
-Axoxe ist eine selbst gehostete persönliche Timeline für kurze Beiträge, Fotos, Links und Gespräche. Das Projekt ist ein eigenständig gestalteter Fork von [Ech0](https://github.com/lin-snow/Ech0), synchronisiert mit **v5.9.9**. Urheberrechtsvermerke, Lizenzen und kompatible Datenformate bleiben erhalten.
+Axoxe ist eine selbst gehostete persönliche Timeline für kurze Beiträge, Fotos, Links und Gespräche. Das Projekt ist ein eigenständig gestalteter Fork von [Ech0](https://github.com/lin-snow/Ech0), synchronisiert mit **v6.1.0**. Urheberrechtsvermerke, Lizenzen und kompatible Datenformate bleiben erhalten.
 
 ![Axoxe auf Desktop und Mobilgerät](./docs/assets/readme/product-preview.png)
 

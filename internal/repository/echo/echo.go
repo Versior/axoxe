@@ -154,36 +154,28 @@ func (echoRepository *EchoRepository) GetEchosById(ctx context.Context, id strin
 }
 
 func (echoRepository *EchoRepository) DeleteEchoById(ctx context.Context, id string) error {
-	db := echoRepository.getDB(ctx)
-	var tagIDs []string
-	if err := db.Model(&model.EchoTag{}).Where("echo_id = ?", id).Pluck("tag_id", &tagIDs).Error; err != nil {
-		return err
-	}
-	for _, tagID := range tagIDs {
-		if err := echoRepository.DecrementTagUsageCount(ctx, tagID); err != nil {
-			return err
-		}
-	}
-	if err := db.Where("echo_id = ?", id).Delete(&model.EchoTag{}).Error; err != nil {
-		return err
-	}
-
 	var echo model.Echo
-	if err := db.Where("echo_id = ?", id).Delete(&fileModel.EchoFile{}).Error; err != nil {
+	if err := echoRepository.getDB(ctx).Where("echo_id = ?", id).Delete(&fileModel.EchoFile{}).Error; err != nil {
 		return err
 	}
 
-	if err := db.Where("echo_id = ?", id).Delete(&model.EchoExtension{}).Error; err != nil {
+	if err := echoRepository.getDB(ctx).Where("echo_id = ?", id).Delete(&model.EchoExtension{}).Error; err != nil {
 		return err
 	}
 
 	// Reactions reference the echo by id only; without this they would linger
 	// as unreachable rows forever.
-	if err := db.Where("echo_id = ?", id).Delete(&model.Reaction{}).Error; err != nil {
+	if err := echoRepository.getDB(ctx).Where("echo_id = ?", id).Delete(&model.Reaction{}).Error; err != nil {
 		return err
 	}
 
-	result := db.Where("id = ?", id).Delete(&echo)
+	// The many2many join table has no foreign key to the echo, so remove its
+	// rows explicitly or they would keep the tag looking used.
+	if err := echoRepository.getDB(ctx).Where("echo_id = ?", id).Delete(&model.EchoTag{}).Error; err != nil {
+		return err
+	}
+
+	result := echoRepository.getDB(ctx).Where("id = ?", id).Delete(&echo)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -246,10 +238,6 @@ func (echoRepository *EchoRepository) GetTodayEchos(scope model.PrivateScope, ti
 
 func (echoRepository *EchoRepository) UpdateEcho(ctx context.Context, echo *model.Echo) error {
 	db := echoRepository.getDB(ctx)
-	var oldTagIDs []string
-	if err := db.Model(&model.EchoTag{}).Where("echo_id = ?", echo.ID).Pluck("tag_id", &oldTagIDs).Error; err != nil {
-		return err
-	}
 
 	if err := db.Where("echo_id = ?", echo.ID).Delete(&fileModel.EchoFile{}).Error; err != nil {
 		return err
@@ -296,11 +284,6 @@ func (echoRepository *EchoRepository) UpdateEcho(ctx context.Context, echo *mode
 
 	if err := db.Model(echo).Association("Tags").Replace(echo.Tags); err != nil {
 		return err
-	}
-	for _, tagID := range oldTagIDs {
-		if err := echoRepository.DecrementTagUsageCount(ctx, tagID); err != nil {
-			return err
-		}
 	}
 
 	return nil
@@ -377,13 +360,17 @@ func (echoRepository *EchoRepository) IncrementTagUsageCount(
 		UpdateColumn("usage_count", gorm.Expr("usage_count + ?", 1)).Error
 }
 
-func (echoRepository *EchoRepository) DecrementTagUsageCount(
-	ctx context.Context,
-	tagID string,
-) error {
-	return echoRepository.getDB(ctx).Model(&model.Tag{}).
-		Where("id = ? AND usage_count > 0", tagID).
-		UpdateColumn("usage_count", gorm.Expr("usage_count - ?", 1)).Error
+// RecountTagUsage makes usage_count match the number of echoes linked to each
+// tag. An edit replaces the join rows, so an increment alone cannot keep the
+// count correct.
+func (echoRepository *EchoRepository) RecountTagUsage(ctx context.Context, tagIDs []string) error {
+	if len(tagIDs) == 0 {
+		return nil
+	}
+	return echoRepository.getDB(ctx).Exec(
+		"UPDATE tags SET usage_count = (SELECT COUNT(*) FROM echo_tags WHERE echo_tags.tag_id = tags.id) WHERE id IN ?",
+		tagIDs,
+	).Error
 }
 
 func (echoRepository *EchoRepository) QueryEchos(

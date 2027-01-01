@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	Version = "6.0.0"
+	Version = "6.1.0"
 
 	// License is the SPDX identifier of the project license.
 	License = "AGPL-3.0-or-later"

@@ -22,7 +22,7 @@
 
 Axoxe turns short notes, photographs, links, and small discoveries into a personal timeline. Publish it on your own server, invite a conversation, and keep your content in your hands.
 
-An independent branded fork of [Ech0](https://github.com/lin-snow/Ech0), currently synchronized with **v5.9.9**. The interface uses the Axoxe wordmark throughout; upstream copyright, licenses, and compatible data formats are preserved.
+An independent branded fork of [Ech0](https://github.com/lin-snow/Ech0), currently synchronized with **v6.1.0**. The interface uses the Axoxe wordmark throughout; upstream copyright, licenses, and compatible data formats are preserved.
 
 ![Axoxe on desktop and mobile](./docs/assets/readme/product-preview.png)
 
@@ -125,7 +125,7 @@ Use the Bun version specified by that project. Source builds are available; down
 - **MCP and Agent face opposite directions**: external AI clients call authenticated domain tools through MCP; Copilot calls configurable LLM providers through the Agent loop.
 - **SQLite + sqlite-vec** keep the database and vector index in the same deployment. External object stores and LLM providers are optional integrations.
 
-Read the [architecture walkthrough](./docs/dev/architecture-overview.md), [Agent design](./docs/dev/agent-toolcall-design.md), or [interactive architecture atlas](./site/public/arch/index.html).
+Read the [architecture walkthrough](./docs/dev/architecture-overview.md), [Agent design](./docs/dev/agent-toolcall-design.md), or [interactive architecture atlas](./docs/assets/architecture/arch/index.html).
 
 ## Find your way
 
@@ -157,7 +157,7 @@ just web test       # Frontend tests
 just build          # bin/axoxe, with commit and build time
 ```
 
-The independent [`site/`](./site) documentation site and [`hub/`](./hub) directory have their own dependency and build commands. Contribute fork changes through [pull requests](https://github.com/Versior/axoxe/pulls), or report upstream defects in [Ech0 Issues](https://github.com/lin-snow/Ech0/issues). Security reports follow the [security policy](./SECURITY.md).
+The independent [`hub/`](./hub) directory has its own dependency and build commands. Contribute fork changes through [pull requests](https://github.com/Versior/axoxe/pulls), or report upstream defects in [Ech0 Issues](https://github.com/lin-snow/Ech0/issues). Security reports follow the [security policy](./SECURITY.md).
 
 ## Origins & license
 

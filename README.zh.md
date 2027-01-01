@@ -22,7 +22,7 @@
 
 Axoxe 是一个自托管的个人时间线。写短文，放照片，收藏链接，分享那些值得留下的小事。部署在自己的服务器上，让记录有归属，也让交流有空间。
 
-本项目是 [Ech0](https://github.com/lin-snow/Ech0) 的独立品牌二开，目前同步至 **v5.9.9**。产品界面统一使用 Axoxe 字标，保留上游版权、许可证和数据兼容格式。
+本项目是 [Ech0](https://github.com/lin-snow/Ech0) 的独立品牌二开，目前同步至 **v6.1.0**。产品界面统一使用 Axoxe 字标，保留上游版权、许可证和数据兼容格式。
 
 ![Axoxe 桌面与移动端实际界面](./docs/assets/readme/product-preview.png)
 
@@ -125,7 +125,7 @@ Bun 版本以该子项目的约束为准。可以从源码运行；可下载二�
 - **MCP 与 Agent 双向连接**：外部 AI 客户端通过鉴权后的 MCP 调用领域工具；Copilot 通过 Agent 循环调用可配置的大模型服务。
 - **SQLite + sqlite-vec**让数据库与向量索引随应用部署。对象存储和大模型服务可按需接入。
 
-深入了解[架构全景](./docs/dev/architecture-overview.md)、[Agent 工具调用设计](./docs/dev/agent-toolcall-design.md)与[交互式架构图](./site/public/arch/index.html)。
+深入了解[架构全景](./docs/dev/architecture-overview.md)、[Agent 工具调用设计](./docs/dev/agent-toolcall-design.md)与[交互式架构图](./docs/assets/architecture/arch/index.html)。
 
 ## 文档导航
 
@@ -157,7 +157,7 @@ just web test       # Frontend tests
 just build          # bin/axoxe, with commit and build time
 ```
 
-独立的 [`site/`](./site) 文档站与 [`hub/`](./hub) 实例目录有各自的依赖和构建命令。二开修改通过 [Pull requests](https://github.com/Versior/axoxe/pulls)交流，上游缺陷可提交到 [Ech0 Issues](https://github.com/lin-snow/Ech0/issues)。安全问题按[安全政策](./SECURITY.md)处理。
+独立的 [`hub/`](./hub) 实例目录有各自的依赖和构建命令。二开修改通过 [Pull requests](https://github.com/Versior/axoxe/pulls)交流，上游缺陷可提交到 [Ech0 Issues](https://github.com/lin-snow/Ech0/issues)。安全问题按[安全政策](./SECURITY.md)处理。
 
 ## 致谢与许可证
 
