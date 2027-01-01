@@ -18,6 +18,7 @@ type Service interface {
 	GetHeatMap(timezone string) ([]commonModel.Heatmap, error)
 	GenerateRSS(ctx *gin.Context) (RSSDocument, error)
 	GetWebsiteTitle(websiteURL string) (string, error)
+	GetWebsitePreview(ctx context.Context, websiteURL string) (commonModel.WebsitePreviewDto, error)
 	ListSitemapEntries(ctx context.Context) ([]echoModel.EchoRef, error)
 }
 

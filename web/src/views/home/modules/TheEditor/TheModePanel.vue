@@ -143,24 +143,32 @@ const handleAddExtension = (extensiontype: ExtensionType) => {
 <style scoped>
 .editor-mode-panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
-  padding: 0.55rem 0;
-  border-top: 1px solid var(--color-border-subtle);
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem 0 0.4rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-border-subtle) 65%, transparent);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.editor-mode-panel::-webkit-scrollbar {
+  display: none;
 }
 
 .editor-mode-panel__option {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  min-height: 1.9rem;
-  padding: 0.3rem 0.45rem;
+  gap: 0.28rem;
+  min-height: 1.7rem;
+  padding: 0.22rem 0.45rem;
   border: 1px solid transparent;
-  border-radius: 0.3rem;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
@@ -171,8 +179,8 @@ const handleAddExtension = (extensiontype: ExtensionType) => {
 }
 
 .editor-mode-panel__option > svg {
-  width: 1rem;
-  height: 1rem;
+  width: 0.88rem;
+  height: 0.88rem;
   flex-shrink: 0;
 }
 
@@ -189,5 +197,6 @@ const handleAddExtension = (extensiontype: ExtensionType) => {
 .editor-mode-panel__option[aria-pressed='true'] {
   background: var(--color-accent-soft);
   color: var(--color-accent);
+  font-weight: 500;
 }
 </style>

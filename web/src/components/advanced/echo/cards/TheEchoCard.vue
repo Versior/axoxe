@@ -58,7 +58,8 @@
                 class="echo-card-collapse-btn is-primary"
                 @click="handleExpandEcho(echo.id)"
               >
-                {{ t('echoCard.immersiveRead') }} →
+                <span>{{ t('echoCard.immersiveRead') }}</span>
+                <span aria-hidden="true">→</span>
               </button>
             </div>
           </div>
@@ -99,7 +100,8 @@
                 class="echo-card-collapse-btn is-primary"
                 @click="handleExpandEcho(echo.id)"
               >
-                {{ t('echoCard.immersiveRead') }} →
+                <span>{{ t('echoCard.immersiveRead') }}</span>
+                <span aria-hidden="true">→</span>
               </button>
             </div>
           </div>
@@ -289,20 +291,29 @@ const handleExpandEcho = (echoId: string) => {
 }
 
 .echo-card-collapse-bar {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.55rem;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
 }
 
 .echo-card-collapse-btn {
-  padding: 0.22rem 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  height: 1.7rem;
+  min-width: 5.5rem;
+  padding: 0 0.7rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 999px;
+  border-radius: 0.45rem;
   background: var(--color-bg-surface);
   color: var(--color-text-secondary);
-  font-size: 0.74rem;
+  font-size: 0.73rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     color 0.15s ease,
@@ -311,15 +322,20 @@ const handleExpandEcho = (echoId: string) => {
 }
 
 .echo-card-collapse-btn:hover {
-  color: var(--color-accent);
-  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border-subtle));
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-muted);
 }
 
 .echo-card-collapse-btn.is-primary {
-  background: var(--color-accent-soft);
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
   color: var(--color-accent);
-  font-weight: 500;
+  border-color: color-mix(in srgb, var(--color-accent) 28%, var(--color-border-subtle));
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-bg-surface));
+}
+
+.echo-card-collapse-btn.is-primary:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border-subtle));
+  background: color-mix(in srgb, var(--color-accent) 13%, var(--color-bg-surface));
 }
 
 @media (hover: hover) {

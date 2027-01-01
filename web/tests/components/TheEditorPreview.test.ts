@@ -100,7 +100,7 @@ describe('TheEditorPreview', () => {
 
     expect(wrapper.find('[data-test="media"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="renderer"]').exists()).toBe(false)
-    expect(wrapper.find('.sketch-frame').exists()).toBe(true)
+    expect(wrapper.find('.editor-preview-shell').exists()).toBe(true)
     expect(wrapper.find('.seg').exists()).toBe(false)
     expect(wrapper.text()).toContain('editor.preview')
   })
@@ -113,7 +113,7 @@ describe('TheEditorPreview', () => {
     const wrapper = mountPreview()
     await flush()
 
-    expect(wrapper.find('.sketch-frame').exists()).toBe(true)
+    expect(wrapper.find('.editor-preview-shell').exists()).toBe(true)
     expect(wrapper.find('[data-test="media"]').exists()).toBe(false)
     expect(wrapper.find('.seg').exists()).toBe(false)
   })
@@ -135,7 +135,7 @@ describe('TheEditorPreview', () => {
     await flush()
 
     expect(wrapper.find('[data-test="media"]').exists()).toBe(false)
-    expect(wrapper.find('.sketch-frame').exists()).toBe(true)
+    expect(wrapper.find('.editor-preview-shell').exists()).toBe(true)
   })
 
   it('shows the text preview by default when only content exists', async () => {
@@ -212,7 +212,7 @@ describe('TheEditorPreview', () => {
     await flush()
 
     expect(wrapper.find('.seg').exists()).toBe(true)
-    expect(wrapper.find('.sketch-frame').exists()).toBe(true)
+    expect(wrapper.find('.editor-preview-shell').exists()).toBe(true)
     expect(wrapper.find('[data-test="media"]').exists()).toBe(false)
   })
 })

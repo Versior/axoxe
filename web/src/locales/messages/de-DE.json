@@ -429,11 +429,6 @@
   },
   "homeNav": {
     "themeToggleTitle": "Theme wechseln (nächstes: {mode})",
-    "accentToggleTitle": "Akzentfarbe wechseln",
-    "accentAmber": "Bernstein",
-    "accentTeal": "Petrol",
-    "accentIndigo": "Indigo",
-    "accentPine": "Kiefer",
     "localeToggleTitle": "Sprache wechseln",
     "localeSyncFailed": "Spracheinstellung konnte nicht synchronisiert werden",
     "themeLight": "Hell",

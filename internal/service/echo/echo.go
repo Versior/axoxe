@@ -710,10 +710,23 @@ func normalizeEchoExtension(ext *model.EchoExtension) (*model.EchoExtension, err
 		if title == "" || site == "" {
 			return nil, fmt.Errorf("extension payload.title and payload.site are required for WEBSITE")
 		}
-		ext.Payload = map[string]any{
+		websitePayload := map[string]any{
 			"title": title,
 			"site":  urlUtil.TrimURL(site),
 		}
+		if desc := strings.TrimSpace(getPayloadString(ext.Payload, "description")); desc != "" {
+			websitePayload["description"] = desc
+		}
+		if img := strings.TrimSpace(getPayloadString(ext.Payload, "image")); strings.HasPrefix(img, "http://") || strings.HasPrefix(img, "https://") {
+			websitePayload["image"] = img
+		}
+		if favicon := strings.TrimSpace(getPayloadString(ext.Payload, "favicon")); strings.HasPrefix(favicon, "http://") || strings.HasPrefix(favicon, "https://") {
+			websitePayload["favicon"] = favicon
+		}
+		if siteName := strings.TrimSpace(getPayloadString(ext.Payload, "siteName")); siteName != "" {
+			websitePayload["siteName"] = siteName
+		}
+		ext.Payload = websitePayload
 	case model.Extension_LOCATION:
 		lat, okLat := getPayloadFloat(ext.Payload, "latitude")
 		lng, okLng := getPayloadFloat(ext.Payload, "longitude")

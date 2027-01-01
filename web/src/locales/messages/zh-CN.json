@@ -429,11 +429,6 @@
   },
   "homeNav": {
     "themeToggleTitle": "切换主题（下一个：{mode}）",
-    "accentToggleTitle": "切换强调色",
-    "accentAmber": "暖橘",
-    "accentTeal": "墨青",
-    "accentIndigo": "靛蓝",
-    "accentPine": "松绿",
     "localeToggleTitle": "切换显示语言",
     "localeSyncFailed": "语言偏好同步失败",
     "themeLight": "浅色",

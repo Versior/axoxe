@@ -31,6 +31,9 @@ type (
 	GetWebsiteTitleInput struct {
 		WebsiteURL string `query:"website_url" required:"true" doc:"目标网站 URL"`
 	}
+	GetWebsitePreviewInput struct {
+		WebsiteURL string `query:"website_url" required:"true" doc:"目标网站 URL"`
+	}
 
 	HelloResponse struct {
 		Hello     string `json:"hello"`
@@ -40,9 +43,10 @@ type (
 )
 
 type (
-	HeatmapOutput = commonModel.Result[[]commonModel.Heatmap]
-	HelloOutput   = commonModel.Result[HelloResponse]
-	StringOutput  = commonModel.Result[string]
+	HeatmapOutput        = commonModel.Result[[]commonModel.Heatmap]
+	HelloOutput          = commonModel.Result[HelloResponse]
+	StringOutput         = commonModel.Result[string]
+	WebsitePreviewOutput = commonModel.Result[commonModel.WebsitePreviewDto]
 )
 
 type CommonHandler struct {
@@ -132,6 +136,14 @@ func (commonHandler *CommonHandler) GetWebsiteTitle(ctx context.Context, in *Get
 		return StringOutput{}, err
 	}
 	return commonModel.OK(title, commonModel.GET_WEBSITE_TITLE_SUCCESS), nil
+}
+
+func (commonHandler *CommonHandler) GetWebsitePreview(ctx context.Context, in *GetWebsitePreviewInput) (WebsitePreviewOutput, error) {
+	preview, err := commonHandler.commonService.GetWebsitePreview(ctx, in.WebsiteURL)
+	if err != nil {
+		return WebsitePreviewOutput{}, err
+	}
+	return commonModel.OK(preview, commonModel.GET_WEBSITE_TITLE_SUCCESS), nil
 }
 
 func resolveBaseURL(ctx *gin.Context) string {

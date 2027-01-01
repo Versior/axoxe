@@ -316,8 +316,8 @@ const goToTagManager = () => {
   flex-wrap: nowrap;
   gap: 0.6rem;
   align-items: center;
-  padding: 0.5rem 0 0;
-  border-top: 1px solid var(--color-border-subtle);
+  padding: 0.55rem 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-border-subtle) 70%, transparent);
 }
 
 .editor-actions :deep(.editor-actions__tag-trigger),
@@ -327,10 +327,10 @@ const goToTagManager = () => {
   justify-content: center;
   gap: 0.4rem;
   min-height: 2rem;
-  padding: 0.35rem 0.7rem;
+  padding: 0.35rem 0.65rem;
   border: 1px solid transparent;
-  border-radius: 0.35rem;
-  font-size: 0.8rem;
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
@@ -356,9 +356,9 @@ const goToTagManager = () => {
   justify-content: center;
   gap: 0.3rem;
   min-height: 2rem;
-  padding: 0.3rem 0.6rem;
+  padding: 0.3rem 0.65rem;
   border: 1px solid var(--color-border-subtle);
-  border-radius: 0.35rem;
+  border-radius: 0.5rem;
   background: transparent;
   color: var(--color-text-secondary);
   font-size: 0.78rem;
@@ -386,19 +386,26 @@ const goToTagManager = () => {
   align-items: center;
   justify-content: center;
   min-height: 2rem;
-  padding: 0.35rem 0.85rem;
+  padding: 0.35rem 0.95rem;
   border: 0;
-  border-radius: 0.35rem;
+  border-radius: 0.5rem;
   background: var(--color-accent);
   color: var(--color-bg-surface);
   font-size: 0.8rem;
   font-weight: 500;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-accent) 30%, transparent);
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    transform 0.1s ease;
 }
 
 .editor-actions__publish-main:hover:not(:disabled) {
-  opacity: 0.9;
+  opacity: 0.92;
+}
+
+.editor-actions__publish-main:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .editor-actions :deep(.editor-actions__tag-trigger:focus-visible),

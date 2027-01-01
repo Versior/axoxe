@@ -17,6 +17,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import router from '@/router'
+import { loadWebsitePreview } from '@/service/api/other'
 import type { ArticleHeading } from '@/utils/reading'
 import { loadedMarkdown, preloadMarkdown } from '../core/loader'
 import type { MarkdownModule } from '../core/loader'
@@ -58,6 +59,125 @@ const rendererReady = ref(false)
 let markdownCore: MarkdownModule | null = loadedMarkdown()
 let renderSequence = 0
 let disposed = false
+let linkCardObserver: IntersectionObserver | null = null
+
+const disconnectLinkCardObserver = () => {
+  if (linkCardObserver) {
+    linkCardObserver.disconnect()
+    linkCardObserver = null
+  }
+}
+
+const applyPreviewToCard = (card: HTMLAnchorElement, data: App.Api.AXOXE.WebsitePreview) => {
+  if (!card.isConnected || card.dataset.linkPreviewLoaded === '1') return
+  card.dataset.linkPreviewLoaded = '1'
+
+  const body = card.querySelector<HTMLElement>('.echo-link-card__body')
+  if (!body) return
+
+  const titleEl = body.querySelector<HTMLElement>('.echo-link-card__title')
+  if (titleEl && data.title) {
+    titleEl.textContent = data.title
+  }
+
+  const urlEl = body.querySelector<HTMLElement>('.echo-link-card__url')
+  if (data.description) {
+    if (urlEl) {
+      urlEl.className = 'echo-link-card__desc'
+      urlEl.textContent = data.description
+    }
+  } else if (urlEl && data.title) {
+    urlEl.remove()
+  }
+
+  const sourceEl = body.querySelector<HTMLElement>('.echo-link-card__source')
+  if (sourceEl) {
+    const domainEl = sourceEl.querySelector<HTMLElement>('.echo-link-card__domain')
+    if (domainEl) {
+      const host = domainEl.textContent?.trim() || ''
+      if (data.site_name && host && data.site_name.toLowerCase() !== host.toLowerCase()) {
+        domainEl.textContent = `${data.site_name} · ${host}`
+      } else if (data.site_name) {
+        domainEl.textContent = data.site_name
+      }
+    }
+
+    if (data.favicon && /^https?:\/\//i.test(data.favicon) && !sourceEl.querySelector('img')) {
+      const icon = document.createElement('img')
+      icon.className = 'echo-link-card__favicon'
+      icon.src = data.favicon
+      icon.alt = ''
+      icon.loading = 'lazy'
+      icon.referrerPolicy = 'no-referrer'
+      icon.addEventListener('error', () => icon.remove(), { once: true })
+      sourceEl.prepend(icon)
+    }
+  }
+
+  if (
+    data.image &&
+    /^https?:\/\//i.test(data.image) &&
+    !card.querySelector('.echo-link-card__cover')
+  ) {
+    const wrap = document.createElement('span')
+    wrap.className = 'echo-link-card__cover'
+    const img = document.createElement('img')
+    img.src = data.image
+    img.alt = data.title || ''
+    img.loading = 'lazy'
+    img.referrerPolicy = 'no-referrer'
+    img.addEventListener('error', () => wrap.remove(), { once: true })
+    wrap.appendChild(img)
+    card.appendChild(wrap)
+  }
+
+  card.classList.add('is-enriched')
+}
+
+const hydrateSingleLinkCard = (card: HTMLAnchorElement, seq: number) => {
+  const url = card.dataset.linkPreview?.trim()
+  if (!url || card.dataset.linkPreviewPending === '1' || card.dataset.linkPreviewLoaded === '1') {
+    return
+  }
+  card.dataset.linkPreviewPending = '1'
+  void loadWebsitePreview(url).then((data) => {
+    if (disposed || seq !== renderSequence || !card.isConnected) return
+    if (data) {
+      applyPreviewToCard(card, data)
+    }
+  })
+}
+
+const hydrateLinkCards = async (seq: number) => {
+  await nextTick()
+  disconnectLinkCardObserver()
+  if (disposed || seq !== renderSequence || !rootRef.value) return
+
+  const cards = Array.from(
+    rootRef.value.querySelectorAll<HTMLAnchorElement>('a.echo-link-card[data-link-preview]'),
+  )
+  if (cards.length === 0) return
+
+  if (typeof IntersectionObserver === 'undefined') {
+    cards.forEach((card) => hydrateSingleLinkCard(card, seq))
+    return
+  }
+
+  linkCardObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const el = entry.target
+        if (el instanceof HTMLAnchorElement) {
+          linkCardObserver?.unobserve(el)
+          hydrateSingleLinkCard(el, seq)
+        }
+      }
+    },
+    { rootMargin: '200px 0px' },
+  )
+  cards.forEach((card) => linkCardObserver?.observe(card))
+}
 
 const currentLabels = (): MarkdownLabels => ({
   expandLabel: expandLabel.value,
@@ -114,6 +234,7 @@ const renderContent = async () => {
   html.value = markdownCore.renderMarkdownSync(content, labels)
   rendererReady.value = true
   void syncHeadingAnchors()
+  void hydrateLinkCards(currentSequence)
 
   if (!markdownCore.isHighlighterReady() && markdownCore.needsHighlight(content)) {
     // The coloured swap keeps the same text and line boxes, so it cannot move
@@ -122,6 +243,7 @@ const renderContent = async () => {
     if (disposed || currentSequence !== renderSequence) return
     html.value = highlighted
     void syncHeadingAnchors()
+    void hydrateLinkCards(currentSequence)
   }
 }
 
@@ -194,6 +316,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true
+  disconnectLinkCardObserver()
   rootRef.value?.removeEventListener('click', onRootClick)
 })
 

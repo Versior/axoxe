@@ -61,6 +61,104 @@ const CALLOUT_ACTION_MAP: Partial<Record<MarkdownEditorAction, string>> = {
   styleSpark: 'spark',
 }
 
+const CALLOUT_HEADER_RE = /^>\s*\[!(bubble|thought|quote|note|spark)\](.*)$/i
+
+type TextLine = {
+  start: number
+  end: number
+  text: string
+}
+
+function splitLinesWithOffsets(value: string): TextLine[] {
+  const lines: TextLine[] = []
+  let pos = 0
+  while (pos <= value.length) {
+    const nl = value.indexOf('\n', pos)
+    if (nl === -1) {
+      lines.push({ start: pos, end: value.length, text: value.slice(pos) })
+      break
+    }
+    lines.push({ start: pos, end: nl, text: value.slice(pos, nl) })
+    pos = nl + 1
+  }
+  return lines
+}
+
+function findEnclosingCalloutBlock(
+  value: string,
+  cursorPos: number,
+): {
+  kind: string
+  headerRest: string
+  headerLine: TextLine
+  blockStart: number
+  blockEnd: number
+  bodyLines: TextLine[]
+} | null {
+  const lines = splitLinesWithOffsets(value)
+  if (lines.length === 0) return null
+
+  let curIdx = lines.length - 1
+  for (let i = 0; i < lines.length; i += 1) {
+    if (cursorPos >= lines[i]!.start && cursorPos <= lines[i]!.end) {
+      curIdx = i
+      break
+    }
+  }
+
+  // If the cursor is inside a contiguous blockquote (`>...`), walk upward to its first line.
+  if (lines[curIdx]!.text.trimStart().startsWith('>')) {
+    let startIdx = curIdx
+    while (startIdx > 0 && lines[startIdx - 1]!.text.trimStart().startsWith('>')) {
+      startIdx -= 1
+    }
+    let endIdx = curIdx
+    while (endIdx + 1 < lines.length && lines[endIdx + 1]!.text.trimStart().startsWith('>')) {
+      endIdx += 1
+    }
+    const match = lines[startIdx]!.text.trimStart().match(CALLOUT_HEADER_RE)
+    if (match) {
+      return {
+        kind: (match[1] ?? '').toLowerCase(),
+        headerRest: match[2] ?? '',
+        headerLine: lines[startIdx]!,
+        blockStart: lines[startIdx]!.start,
+        blockEnd: lines[endIdx]!.end,
+        bodyLines: lines.slice(startIdx + 1, endIdx + 1),
+      }
+    }
+  }
+
+  // Also detect when the entire draft is a single callout block at the top (e.g. cursor on trailing blank line).
+  const firstNonEmpty = lines.findIndex((l) => l.text.trim() !== '')
+  if (firstNonEmpty >= 0 && curIdx >= firstNonEmpty) {
+    const match = lines[firstNonEmpty]!.text.trimStart().match(CALLOUT_HEADER_RE)
+    if (match) {
+      let endIdx = firstNonEmpty
+      while (endIdx + 1 < lines.length && lines[endIdx + 1]!.text.trimStart().startsWith('>')) {
+        endIdx += 1
+      }
+      const trailingOnlyBlank = lines.slice(endIdx + 1).every((l) => l.text.trim() === '')
+      if (trailingOnlyBlank) {
+        return {
+          kind: (match[1] ?? '').toLowerCase(),
+          headerRest: match[2] ?? '',
+          headerLine: lines[firstNonEmpty]!,
+          blockStart: lines[firstNonEmpty]!.start,
+          blockEnd: lines[endIdx]!.end,
+          bodyLines: lines.slice(firstNonEmpty + 1, endIdx + 1),
+        }
+      }
+    }
+  }
+
+  return null
+}
+
+export function detectActiveCalloutStyle(value: string, cursorPos: number): string | null {
+  return findEnclosingCalloutBlock(value, cursorPos)?.kind ?? null
+}
+
 function applyCalloutStyle(textArea: HTMLTextAreaElement, kind: string) {
   const value = textArea.value
   const start = textArea.selectionStart ?? 0
@@ -68,9 +166,16 @@ function applyCalloutStyle(textArea: HTMLTextAreaElement, kind: string) {
 
   if (start !== end) {
     const selected = value.slice(start, end)
-    const quotedBody = selected
+    const cleanSelected = selected.replace(
+      /^>\s*\[!(?:bubble|thought|quote|note|spark)\][^\n]*\n?/i,
+      '',
+    )
+    const quotedBody = cleanSelected
       .split(/\r?\n/)
-      .map((line) => (line.trim() === '' ? '>' : `> ${line}`))
+      .map((line) => {
+        const stripped = line.replace(/^>\s?/, '')
+        return stripped.trim() === '' ? '>' : `> ${stripped}`
+      })
       .join('\n')
     const needsLeadBreak = start > 0 && value[start - 1] !== '\n'
     const prefix = needsLeadBreak ? '\n' : ''
@@ -79,23 +184,45 @@ function applyCalloutStyle(textArea: HTMLTextAreaElement, kind: string) {
     return
   }
 
+  const enclosing = findEnclosingCalloutBlock(value, start)
+  if (enclosing) {
+    if (enclosing.kind === kind) {
+      // Clicking the active style toggles it off and unwraps back to plain text.
+      const unwrapped = enclosing.bodyLines
+        .map((line) => line.text.replace(/^\s*>\s?/, ''))
+        .join('\n')
+      replaceSelection(textArea, unwrapped, enclosing.blockStart, enclosing.blockEnd)
+      const nextCursor = enclosing.blockStart + unwrapped.length
+      textArea.setSelectionRange(nextCursor, nextCursor)
+      return
+    }
+
+    // Switching to another style replaces the callout header in-place without stacking.
+    const replacedHeader = `> [!${kind}]${enclosing.headerRest}`
+    const delta = replacedHeader.length - (enclosing.headerLine.end - enclosing.headerLine.start)
+    replaceSelection(textArea, replacedHeader, enclosing.headerLine.start, enclosing.headerLine.end)
+    const bodyIsEmpty = enclosing.bodyLines.every(
+      (l) => l.text.replace(/^\s*>\s?/, '').trim() === '',
+    )
+    if (bodyIsEmpty) {
+      const nextCursor = enclosing.blockEnd + delta
+      textArea.setSelectionRange(nextCursor, nextCursor)
+    } else {
+      const nextCursor = Math.max(enclosing.headerLine.start + replacedHeader.length, start + delta)
+      textArea.setSelectionRange(nextCursor, nextCursor)
+    }
+    return
+  }
+
   const from = lineStartIndex(value, start)
   const to = lineEndIndex(value, end)
   const currentLine = value.slice(from, to)
-  const existingCalloutMatch = currentLine.match(
-    /^>\s*\[!(bubble|thought|quote|note|spark)\](.*)$/i,
-  )
-  if (existingCalloutMatch) {
-    // Switching style in-place when the cursor is on a callout header line.
-    const rest = existingCalloutMatch[2] ?? ''
-    const replaced = `> [!${kind}]${rest}`
-    replaceSelection(textArea, replaced, from, to)
-    return
-  }
 
   if (currentLine.trim() !== '') {
     const block = `> [!${kind}]\n> ${currentLine.replace(/^>\s*/, '')}`
     replaceSelection(textArea, block, from, to)
+    const cursor = from + block.length
+    textArea.setSelectionRange(cursor, cursor)
     return
   }
 

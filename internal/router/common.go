@@ -35,4 +35,12 @@ func registerCommon(api *apiRegistry, h *handler.Bundle, revoker authService.Tok
 		Summary:     "获取目标网站标题",
 		Tags:        []string{"Common"},
 	}, h.CommonHandler.GetWebsiteTitle)
+
+	api.route(public(), huma.Operation{
+		OperationID: "common-website-preview",
+		Method:      http.MethodGet,
+		Path:        "/website/preview",
+		Summary:     "获取目标网站富链接预览元数据",
+		Tags:        []string{"Common"},
+	}, h.CommonHandler.GetWebsitePreview)
 }

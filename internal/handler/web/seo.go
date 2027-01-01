@@ -138,18 +138,20 @@ var panelRoute = spaRoute{
 // must answer 404 so a soft-404 never gets indexed.
 var privacyRoute = spaRoute{
 	title:       "Privacy Policy",
-	description: "Privacy policy for this Ech0 instance.",
+	description: "Privacy policy for this AXOXE instance.",
 }
 
 var (
-	codeFencePattern   = regexp.MustCompile("(?s)```.*?```")
-	htmlTagPattern     = regexp.MustCompile(`(?s)</?[a-zA-Z][^>]*>|<!--.*?-->`)
-	imagePattern       = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
-	linkPattern        = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
-	listPrefixPattern  = regexp.MustCompile(`(?m)^[ \t]*(?:[-*+]|\d+\.)[ \t]+`)
-	spaceRunPattern    = regexp.MustCompile(`[ \t]+`)
-	punctuationPattern = regexp.MustCompile(`[ \t]+([.,!?;:，。！？；：])`)
-	markdownNoiseChars = strings.NewReplacer(
+	codeFencePattern     = regexp.MustCompile("(?s)```.*?```")
+	htmlTagPattern       = regexp.MustCompile(`(?s)</?[a-zA-Z][^>]*>|<!--.*?-->`)
+	calloutMarkerPattern = regexp.MustCompile(`(?im)^[ \t]*>[ \t]*\[!(?:bubble|thought|quote|note|spark)\][ \t]*`)
+	echoRefPattern       = regexp.MustCompile(`\[\[echo:[A-Za-z0-9_-]{4,64}(?:\|([^\]]*))?\]\]`)
+	imagePattern         = regexp.MustCompile(`!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)`)
+	linkPattern          = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
+	listPrefixPattern    = regexp.MustCompile(`(?m)^[ \t]*(?:[-*+]|\d+\.)[ \t]+`)
+	spaceRunPattern      = regexp.MustCompile(`[ \t]+`)
+	punctuationPattern   = regexp.MustCompile(`[ \t]+([.,!?;:，。！？；：])`)
+	markdownNoiseChars   = strings.NewReplacer(
 		"*", "", "_", "", "`", "", "~", "", "#", "", ">", "", "|", " ", "\\", "",
 	)
 )
@@ -375,14 +377,29 @@ func (webHandler *WebHandler) buildPageMeta(
 		return meta
 	}
 
-	meta.Title = pageTitle(settings.SiteTitle, route.title)
-	meta.Description = route.description
+	if routePath == "/" || routePath == "/publish" {
+		meta.Title = settings.SiteTitle
+		meta.Description = homeDescription(settings, route.description)
+	} else {
+		meta.Title = pageTitle(settings.SiteTitle, route.title)
+		meta.Description = route.description
+	}
 	if strings.TrimSpace(meta.Description) == "" {
 		meta.Description = defaultDescription
 	}
 	meta.JSONLD = websiteJSONLD(settings.SiteTitle, meta.Description, origin)
 
 	return meta
+}
+
+func homeDescription(settings settingModel.SystemSetting, fallback string) string {
+	if bio := strings.ReplaceAll(plainText(settings.SiteBio), "\n", " "); bio != "" {
+		return truncateRunes(bio, echoDescriptionMaxLen)
+	}
+	if name := strings.TrimSpace(settings.ServerName); name != "" && name != strings.TrimSpace(settings.SiteTitle) {
+		return truncateRunes(name, echoDescriptionMaxLen)
+	}
+	return fallback
 }
 
 func (webHandler *WebHandler) siteSettings() settingModel.SystemSetting {
@@ -514,6 +531,12 @@ func echoShareImage(echo *echoModel.Echo, origin string) (string, string, int, i
 		}
 		return absolute, contentType, file.Width, file.Height
 	}
+	if match := imagePattern.FindStringSubmatch(echo.Content); len(match) > 1 {
+		absolute := absoluteAssetURL(match[1], origin)
+		if strings.HasPrefix(absolute, "http://") || strings.HasPrefix(absolute, "https://") {
+			return absolute, mime.TypeByExtension(path.Ext(absolute)), 0, 0
+		}
+	}
 	return "", "", 0, 0
 }
 
@@ -538,6 +561,8 @@ func absoluteAssetURL(raw, origin string) string {
 func plainText(raw string) string {
 	text := codeFencePattern.ReplaceAllString(raw, " ")
 	text = htmlTagPattern.ReplaceAllString(text, " ")
+	text = calloutMarkerPattern.ReplaceAllString(text, "")
+	text = echoRefPattern.ReplaceAllString(text, "$1")
 	text = imagePattern.ReplaceAllString(text, " ")
 	text = linkPattern.ReplaceAllString(text, "$1")
 	text = listPrefixPattern.ReplaceAllString(text, "")

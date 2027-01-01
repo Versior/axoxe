@@ -2463,6 +2463,24 @@ components:
         msg:
           type: string
       type: object
+    ResultWebsitePreviewDto:
+      additionalProperties: true
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/WebsitePreviewDto"
+        error_code:
+          type: string
+        message_key:
+          type: string
+        message_params:
+          additionalProperties: {}
+          type: object
+        msg:
+          type: string
+      type: object
     S3Setting:
       additionalProperties: true
       properties:
@@ -2864,6 +2882,22 @@ components:
       required:
         - name
         - url
+      type: object
+    WebsitePreviewDto:
+      additionalProperties: true
+      properties:
+        description:
+          type: string
+        favicon:
+          type: string
+        image:
+          type: string
+        site_name:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
       type: object
   securitySchemes:
     bearerAuth:
@@ -5885,6 +5919,34 @@ paths:
       summary: 测试 Webhook
       tags:
         - Setting
+  /website/preview:
+    get:
+      operationId: common-website-preview
+      parameters:
+        - description: 目标网站 URL
+          explode: false
+          in: query
+          name: website_url
+          required: true
+          schema:
+            description: 目标网站 URL
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultWebsitePreviewDto"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+          description: Error
+      summary: 获取目标网站富链接预览元数据
+      tags:
+        - Common
   /website/title:
     get:
       operationId: common-website-title

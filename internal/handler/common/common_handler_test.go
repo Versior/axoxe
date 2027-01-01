@@ -116,6 +116,40 @@ func TestGetWebsiteTitle(t *testing.T) {
 	})
 }
 
+func TestGetWebsitePreview(t *testing.T) {
+	t.Run("success", func(t *testing.T) {
+		svc := commonmock.NewMockService(t)
+		want := commonModel.WebsitePreviewDto{
+			URL:         "https://example.com",
+			Title:       "Example Domain",
+			Description: "An example page",
+			Image:       "https://example.com/og.png",
+			Favicon:     "https://example.com/favicon.ico",
+			SiteName:    "Example",
+		}
+		svc.EXPECT().GetWebsitePreview(mock.Anything, "https://example.com").Return(want, nil).Once()
+
+		h := commonHandler.NewCommonHandler(svc, emptySettings())
+		out, err := h.GetWebsitePreview(context.Background(), &commonHandler.GetWebsitePreviewInput{WebsiteURL: "https://example.com"})
+
+		require.NoError(t, err)
+		assert.Equal(t, commonModel.GET_WEBSITE_TITLE_SUCCESS, out.Message)
+		assert.Equal(t, want, out.Data)
+	})
+
+	t.Run("service-error", func(t *testing.T) {
+		svc := commonmock.NewMockService(t)
+		sentinel := errors.New("blocked host")
+		svc.EXPECT().GetWebsitePreview(mock.Anything, mock.Anything).Return(commonModel.WebsitePreviewDto{}, sentinel).Once()
+
+		h := commonHandler.NewCommonHandler(svc, emptySettings())
+		out, err := h.GetWebsitePreview(context.Background(), &commonHandler.GetWebsitePreviewInput{WebsiteURL: "http://127.0.0.1"})
+
+		require.ErrorIs(t, err, sentinel)
+		assert.Equal(t, commonHandler.WebsitePreviewOutput{}, out)
+	})
+}
+
 func TestHealthz(t *testing.T) {
 	svc := commonmock.NewMockService(t)
 	h := commonHandler.NewCommonHandler(svc, emptySettings())

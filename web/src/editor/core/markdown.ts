@@ -37,6 +37,7 @@ const CALLOUT_MARKER_RE = /^\[!(bubble|thought|quote|note|spark)\](?:[ \t]+([^\n
 const ECHO_REF_TOKEN_RE = /^\[\[echo:([A-Za-z0-9_-]{4,64})(?:\|([^\]]*))?\]\]/
 const CODE_FENCE_RE = /(^|\n)\s{0,3}(```|~~~)/
 const CODE_LANG_TOKEN_RE = /^[A-Za-z0-9_+#.-]+$/
+const MEDIA_FILE_EXT_RE = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|mp4|webm|mov|mp3|wav|ogg|m4a|pdf)$/i
 const RENDER_CACHE_MAX_SIZE = 120
 const renderCache = new Map<string, string>()
 
@@ -239,6 +240,86 @@ function markHighlightPlugin(md: MarkdownIt): void {
   })
 }
 
+function isPreviewableStandaloneURL(rawHref: string): boolean {
+  try {
+    const parsed = new URL(rawHref)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    const host = parsed.hostname.toLowerCase()
+    if (!host || host === 'localhost' || host === '127.0.0.1' || host === '::1') return false
+    if (MEDIA_FILE_EXT_RE.test(parsed.pathname)) return false
+    return true
+  } catch {
+    return false
+  }
+}
+
+function formatLinkCardHost(rawHref: string): string {
+  try {
+    return new URL(rawHref).hostname.replace(/^www\./, '')
+  } catch {
+    return rawHref
+  }
+}
+
+/**
+ * Turns a top-level paragraph that contains only a single standalone HTTP(S)
+ * URL (bare link or `[url](url)`) into a semantic link-preview card placeholder.
+ * Inline links and custom-text links (`[label](url)`) stay normal anchors.
+ */
+function standaloneLinkCardPlugin(md: MarkdownIt): void {
+  md.core.ruler.after('inline', 'echo_standalone_link_card', (state) => {
+    const { tokens } = state
+    for (let i = 0; i < tokens.length - 2; i += 1) {
+      const open = tokens[i]
+      const inline = tokens[i + 1]
+      const close = tokens[i + 2]
+      if (
+        open.type !== 'paragraph_open' ||
+        open.level !== 0 ||
+        inline.type !== 'inline' ||
+        close.type !== 'paragraph_close'
+      ) {
+        continue
+      }
+
+      const children = inline.children ?? []
+      if (children.length !== 3) continue
+      const [linkOpen, textTok, linkClose] = children
+      if (
+        linkOpen.type !== 'link_open' ||
+        textTok.type !== 'text' ||
+        linkClose.type !== 'link_close'
+      ) {
+        continue
+      }
+
+      const href = String(linkOpen.attrGet('href') ?? '').trim()
+      const label = textTok.content.trim()
+      // Only upgrade bare URLs (or `[url](url)` where label equals href).
+      const isBareLink =
+        linkOpen.markup === 'linkify' ||
+        label === href ||
+        label.replace(/\/$/, '') === href.replace(/\/$/, '')
+      if (!isBareLink || !isPreviewableStandaloneURL(href)) continue
+
+      const host = formatLinkCardHost(href)
+      const safeHref = escapeHtml(href)
+      const safeHost = escapeHtml(host)
+      const cardToken = new state.Token('html_block', '', 0)
+      cardToken.content =
+        `<a class="echo-link-card" href="${safeHref}" data-link-preview="${safeHref}" target="_blank" rel="noopener noreferrer">` +
+        `<span class="echo-link-card__body">` +
+        `<span class="echo-link-card__title">${safeHost}</span>` +
+        `<span class="echo-link-card__url">${safeHref}</span>` +
+        `<span class="echo-link-card__source"><span class="echo-link-card__domain">${safeHost}</span><span class="echo-link-card__arrow" aria-hidden="true">↗</span></span>` +
+        `</span>` +
+        `</a>\n`
+
+      tokens.splice(i, 3, cardToken)
+    }
+  })
+}
+
 function getFromRenderCache(key: string): string | undefined {
   const value = renderCache.get(key)
   if (!value) return undefined
@@ -281,6 +362,7 @@ markdown.use(thoughtStylePlugin)
 markdown.use(echoRefPlugin)
 markdown.use(markHighlightPlugin)
 markdown.use(taskListPlugin)
+markdown.use(standaloneLinkCardPlugin)
 
 type TableRule = NonNullable<MarkdownIt['renderer']['rules']['table_open']>
 

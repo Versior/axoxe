@@ -15,6 +15,10 @@ export type ExtensionToAdd = {
 export type WebsiteToAdd = {
   title: string
   site: string
+  description?: string
+  image?: string
+  favicon?: string
+  siteName?: string
 }
 
 export type TweetToAdd = {

@@ -166,7 +166,7 @@ import { parseMusicURL, extractAndCleanMusicURL } from '@/utils/other'
 import { parseTweetUrl } from '@/utils/tweet'
 import { useEditorStore } from '@/stores'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { fetchGetWebsiteTitle } from '@/service/api'
+import { fetchGetWebsiteTitle, fetchWebsitePreview } from '@/service/api'
 import { theToast } from '@/utils/toast'
 import { useI18n } from 'vue-i18n'
 
@@ -266,6 +266,17 @@ const handleFetchWebsiteTitle = async () => {
 
   isFetchingWebsiteTitle.value = true
   try {
+    const previewRes = await fetchWebsitePreview(websiteURL)
+    if (previewRes.code === 1 && previewRes.data?.title) {
+      editorStore.websiteToAdd.title = previewRes.data.title
+      editorStore.websiteToAdd.description = previewRes.data.description || ''
+      editorStore.websiteToAdd.image = previewRes.data.image || ''
+      editorStore.websiteToAdd.favicon = previewRes.data.favicon || ''
+      editorStore.websiteToAdd.siteName = previewRes.data.site_name || ''
+      theToast.success(String(t('editor.fetchTitleSuccess')))
+      return
+    }
+
     const res = await fetchGetWebsiteTitle(websiteURL)
     if (res.code === 1) {
       editorStore.websiteToAdd.title = res.data

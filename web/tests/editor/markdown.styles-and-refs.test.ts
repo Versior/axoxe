@@ -3,7 +3,10 @@
 
 import { describe, expect, it } from 'vitest'
 import { renderMarkdownSync } from '@/editor/core/markdown'
-import { applyMarkdownAction } from '@/editor/composables/useMarkdownEditorActions'
+import {
+  applyMarkdownAction,
+  detectActiveCalloutStyle,
+} from '@/editor/composables/useMarkdownEditorActions'
 
 describe('markdown thought styles and echo backlink chips', () => {
   it('renders bubble, thought, quote, note, and spark callout blocks', () => {
@@ -53,5 +56,64 @@ describe('markdown thought styles and echo backlink chips', () => {
     textarea.selectionEnd = 0
     applyMarkdownAction(textarea, 'styleSpark')
     expect(textarea.value).toContain('> [!spark]\n> Line one\n> Line two')
+  })
+
+  it('replaces thought style in-place instead of stacking when switching styles', () => {
+    const textarea = document.createElement('textarea')
+    textarea.value = ''
+    textarea.selectionStart = 0
+    textarea.selectionEnd = 0
+
+    // Click bubble -> thought -> quote -> note sequentially from an empty draft
+    applyMarkdownAction(textarea, 'styleBubble')
+    expect(textarea.value).toBe('> [!bubble]\n> ')
+    expect(detectActiveCalloutStyle(textarea.value, textarea.selectionStart)).toBe('bubble')
+
+    applyMarkdownAction(textarea, 'styleThought')
+    expect(textarea.value).toBe('> [!thought]\n> ')
+    expect(detectActiveCalloutStyle(textarea.value, textarea.selectionStart)).toBe('thought')
+
+    applyMarkdownAction(textarea, 'styleQuote')
+    expect(textarea.value).toBe('> [!quote]\n> ')
+
+    applyMarkdownAction(textarea, 'styleNote')
+    expect(textarea.value).toBe('> [!note]\n> ')
+  })
+
+  it('preserves body text when switching style from inside body and unwraps on same style click', () => {
+    const textarea = document.createElement('textarea')
+    textarea.value = '> [!thought]\n> 今天风很轻'
+    textarea.selectionStart = textarea.value.length
+    textarea.selectionEnd = textarea.value.length
+
+    expect(detectActiveCalloutStyle(textarea.value, textarea.selectionStart)).toBe('thought')
+
+    applyMarkdownAction(textarea, 'styleQuote')
+    expect(textarea.value).toBe('> [!quote]\n> 今天风很轻')
+    expect(detectActiveCalloutStyle(textarea.value, textarea.selectionStart)).toBe('quote')
+
+    // Clicking the already active style toggles it off and unwraps to plain text
+    applyMarkdownAction(textarea, 'styleQuote')
+    expect(textarea.value).toBe('今天风很轻')
+    expect(detectActiveCalloutStyle(textarea.value, textarea.selectionStart)).toBeNull()
+  })
+
+  it('upgrades standalone HTTP(S) URLs to link preview cards while keeping inline and media links plain', () => {
+    const html = renderMarkdownSync(
+      [
+        'Read this:',
+        '',
+        'https://example.com/posts/deep-dive',
+        '',
+        'Inline https://example.com/inline stays text.',
+        '',
+        'https://example.com/photo.png',
+      ].join('\n'),
+    )
+
+    expect(html).toContain('class="echo-link-card"')
+    expect(html).toContain('data-link-preview="https://example.com/posts/deep-dive"')
+    expect(html).not.toContain('data-link-preview="https://example.com/inline"')
+    expect(html).not.toContain('data-link-preview="https://example.com/photo.png"')
   })
 })

@@ -1,49 +1,42 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- Copyright (C) 2025-2026 lin-snow -->
 <template>
-  <TheSketchFrame v-if="hasAnyPreview" class="mx-auto my-7 w-11/12">
-    <section class="px-3 py-2.5">
-      <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <span class="text-[11px] font-semibold tracking-wide text-[var(--color-text-muted)]">
-          {{ t('editor.preview') }}
-        </span>
-        <BaseSegmented
-          v-if="previewOptions.length > 1"
-          v-model="activePreview"
-          :options="previewOptions"
-          compact
-        />
-      </div>
+  <section v-if="hasAnyPreview" class="editor-preview-shell">
+    <div class="editor-preview-head">
+      <span class="editor-preview-label">
+        {{ t('editor.preview') }}
+      </span>
+      <BaseSegmented
+        v-if="previewOptions.length > 1"
+        v-model="activePreview"
+        :options="previewOptions"
+        compact
+      />
+    </div>
 
-      <article
-        v-if="activePreview === 'content' && hasContentPreview"
-        data-test="content-preview"
-        class="markdown-preview-card preview-content-card max-h-[28rem]"
+    <article
+      v-if="activePreview === 'content' && hasContentPreview"
+      data-test="content-preview"
+      class="editor-preview-content"
+    >
+      <MarkdownRenderer :content="editorStore.echoToAdd.content" />
+    </article>
+
+    <TheEditorMedia v-else-if="activePreview === 'media' && hasMediaPreview" />
+
+    <div v-else-if="activePreview === 'extension' && hasExtensionPreview" class="relative">
+      <button
+        type="button"
+        class="absolute -top-2.5 -right-2.5 z-[2] w-7 h-7 flex items-center justify-center rounded-full bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] border border-[var(--color-border-subtle)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--color-danger)] hover:text-white hover:border-[var(--color-danger)]"
+        v-tooltip="t('editor.removeExtension')"
+        :aria-label="t('editor.removeExtension')"
+        @click="handleRemoveExtension"
       >
-        <div class="preview-card-body">
-          <MarkdownRenderer :content="editorStore.echoToAdd.content" />
-        </div>
-      </article>
-
-      <TheEditorMedia v-else-if="activePreview === 'media' && hasMediaPreview" />
-
-      <div v-else-if="activePreview === 'extension' && hasExtensionPreview" class="relative">
-        <button
-          type="button"
-          class="absolute -top-2.5 -right-2.5 z-[2] w-7 h-7 flex items-center justify-center rounded-full bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] border border-[var(--color-border-subtle)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--color-danger)] hover:text-white hover:border-[var(--color-danger)]"
-          v-tooltip="t('editor.removeExtension')"
-          :aria-label="t('editor.removeExtension')"
-          @click="handleRemoveExtension"
-        >
-          <Close color="currentColor" class="w-4 h-4" />
-        </button>
-        <TheExtensionRenderer
-          :key="previewKey"
-          :echo="{ extension: editorStore.extensionPreview }"
-        />
-      </div>
-    </section>
-  </TheSketchFrame>
+        <Close color="currentColor" class="w-4 h-4" />
+      </button>
+      <TheExtensionRenderer :key="previewKey" :echo="{ extension: editorStore.extensionPreview }" />
+    </div>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -53,7 +46,6 @@ import { Mode } from '@/enums/enums'
 import { useEditorStore } from '@/stores'
 import { useBaseDialog } from '@/composables/useBaseDialog'
 import BaseSegmented from '@/components/common/BaseSegmented.vue'
-import TheSketchFrame from '@/components/common/TheSketchFrame.vue'
 import Close from '@/components/icons/close.vue'
 import TheEditorMedia from './TheEditorMedia.vue'
 
@@ -165,9 +157,33 @@ const handleRemoveExtension = () => {
 </script>
 
 <style scoped>
-/* The dashed preview frame is the only container here; a second shadow on the
-   text card makes it read as a floating dialog. */
-.preview-content-card {
-  box-shadow: none;
+.editor-preview-shell {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-border-subtle) 85%, transparent);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--color-bg-muted) 48%, var(--color-bg-surface));
+}
+
+.editor-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.editor-preview-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.editor-preview-content {
+  max-height: 24rem;
+  overflow-y: auto;
 }
 </style>

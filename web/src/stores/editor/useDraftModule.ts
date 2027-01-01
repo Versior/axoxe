@@ -108,6 +108,10 @@ export function useDraftModule(deps: DraftModuleDeps) {
     websiteToAdd: {
       title: websiteToAdd.value.title || '',
       site: websiteToAdd.value.site || '',
+      description: websiteToAdd.value.description || '',
+      image: websiteToAdd.value.image || '',
+      favicon: websiteToAdd.value.favicon || '',
+      siteName: websiteToAdd.value.siteName || '',
     },
     videoURL: videoURL.value || '',
     musicURL: musicURL.value || '',
@@ -141,6 +145,10 @@ export function useDraftModule(deps: DraftModuleDeps) {
       websiteToAdd.value = {
         title: draft.websiteToAdd?.title || '',
         site: draft.websiteToAdd?.site || '',
+        description: draft.websiteToAdd?.description || '',
+        image: draft.websiteToAdd?.image || '',
+        favicon: draft.websiteToAdd?.favicon || '',
+        siteName: draft.websiteToAdd?.siteName || '',
       }
       videoURL.value = draft.videoURL || ''
       musicURL.value = draft.musicURL || ''

@@ -159,15 +159,23 @@ watch(
   z-index: 24;
   isolation: isolate;
   margin: 0 auto;
-  border-radius: 0.75rem;
-  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-border-subtle) 90%, transparent);
   background: var(--color-bg-surface);
-  box-shadow: none;
+  box-shadow: 0 2px 12px -4px rgb(0 0 0 / 5%);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.editor-shell:focus-within {
+  border-color: color-mix(in srgb, var(--color-accent) 32%, var(--color-border-subtle));
+  box-shadow: 0 4px 18px -6px rgb(0 0 0 / 8%);
 }
 
 .editor-shell__inner {
   width: 100%;
-  padding: 0.75rem;
+  padding: 0.75rem 0.85rem;
 }
 
 .editor-draft-banner {
@@ -343,7 +351,7 @@ watch(
 
 @media (width >= 640px) {
   .editor-shell__inner {
-    padding: 0.85rem;
+    padding: 0.9rem 1rem;
   }
 }
 </style>

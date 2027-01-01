@@ -329,8 +329,14 @@ export const useEditorStore = defineStore('editorStore', () => {
           extension.extensionToAdd.value.extension = echoExtension.payload.repoUrl || ''
           break
         case ExtensionType.WEBSITE:
-          extension.websiteToAdd.value.title = echoExtension.payload.title || ''
-          extension.websiteToAdd.value.site = echoExtension.payload.site || ''
+          extension.websiteToAdd.value = {
+            title: echoExtension.payload.title || '',
+            site: echoExtension.payload.site || '',
+            description: echoExtension.payload.description || '',
+            image: echoExtension.payload.image || '',
+            favicon: echoExtension.payload.favicon || '',
+            siteName: echoExtension.payload.siteName || '',
+          }
           break
         case ExtensionType.LOCATION: {
           const payload = echoExtension.payload

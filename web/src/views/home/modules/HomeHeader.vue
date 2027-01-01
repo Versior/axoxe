@@ -45,32 +45,6 @@
         >
           <component :is="themeIcon" class="w-4 h-4" />
         </button>
-        <Popover class="relative inline-flex items-center">
-          <PopoverButton
-            v-tooltip="t('homeNav.accentToggleTitle')"
-            :aria-label="t('homeNav.accentToggleTitle')"
-            class="home-header__link-icon"
-          >
-            <span
-              class="accent-dot"
-              :style="{ backgroundColor: accentSwatchColor(themeStore.accent) }"
-            ></span>
-          </PopoverButton>
-          <PopoverPanel v-slot="{ close }" class="accent-popover">
-            <button
-              v-for="item in accentOptions"
-              :key="item.value"
-              type="button"
-              class="accent-swatch-btn"
-              :class="{ 'is-selected': themeStore.accent === item.value }"
-              :aria-label="item.label"
-              :title="item.label"
-              @click="handleSelectAccent(item.value, close)"
-            >
-              <span class="accent-swatch-dot" :style="{ backgroundColor: item.color }"></span>
-            </button>
-          </PopoverPanel>
-        </Popover>
         <TheLocaleToggle />
         <template v-if="!isStatic">
           <button
@@ -110,12 +84,10 @@ import Auth from '@/components/icons/auth.vue'
 import Signoff from '@/components/icons/signoff.vue'
 import Zen from '@/components/icons/zen.vue'
 import TheLocaleToggle from '@/components/common/TheLocaleToggle.vue'
-import { Popover, PopoverButton, PopoverPanel } from '@headlessui/vue'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSettingStore, useUserStore, useThemeStore } from '@/stores'
-import type { AccentPreset } from '@/stores/theme'
 import { resolveAvatarUrl, isStaticMode, staticBase } from '@/service/request/shared'
 import { useRouter } from 'vue-router'
 import { theToast } from '@/utils/toast'
@@ -212,27 +184,6 @@ const themeToggleTooltip = computed(() => ({
 
 const handleThemeToggle = async () => {
   await themeStore.toggleTheme()
-}
-
-const ACCENT_SWATCH_MAP: Record<AccentPreset, string> = {
-  amber: '#d96b1f',
-  teal: '#166c63',
-  indigo: '#3659a6',
-  pine: '#386b4a',
-}
-
-const accentOptions = computed<Array<{ value: AccentPreset; color: string; label: string }>>(() => [
-  { value: 'amber', color: ACCENT_SWATCH_MAP.amber, label: String(t('homeNav.accentAmber')) },
-  { value: 'teal', color: ACCENT_SWATCH_MAP.teal, label: String(t('homeNav.accentTeal')) },
-  { value: 'indigo', color: ACCENT_SWATCH_MAP.indigo, label: String(t('homeNav.accentIndigo')) },
-  { value: 'pine', color: ACCENT_SWATCH_MAP.pine, label: String(t('homeNav.accentPine')) },
-])
-
-const accentSwatchColor = (preset: AccentPreset) => ACCENT_SWATCH_MAP[preset]
-
-const handleSelectAccent = (preset: AccentPreset, close: () => void) => {
-  themeStore.setAccent(preset)
-  close()
 }
 
 const handleGoExplore = async () => {
@@ -377,55 +328,5 @@ onBeforeUnmount(() => {
 .home-header__link-icon:hover {
   color: var(--color-text-secondary);
   background: var(--color-border-subtle);
-}
-
-.accent-dot {
-  display: block;
-  width: 0.72rem;
-  height: 0.72rem;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 55%);
-}
-
-.accent-popover {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  right: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.45rem;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 999px;
-  background: var(--color-bg-surface);
-  box-shadow: var(--shadow-md);
-}
-
-.accent-swatch-btn {
-  display: grid;
-  width: 1.35rem;
-  height: 1.35rem;
-  padding: 0;
-  place-items: center;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-
-.accent-swatch-btn:hover {
-  transform: scale(1.1);
-}
-
-.accent-swatch-btn.is-selected {
-  border-color: var(--color-text-primary);
-}
-
-.accent-swatch-dot {
-  width: 0.85rem;
-  height: 0.85rem;
-  border-radius: 999px;
 }
 </style>

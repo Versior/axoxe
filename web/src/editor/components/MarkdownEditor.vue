@@ -12,6 +12,8 @@
             :key="style.action"
             type="button"
             class="style-pill"
+            :class="{ 'is-active': activeCalloutKind === style.kind }"
+            :aria-pressed="activeCalloutKind === style.kind"
             v-tooltip="style.tooltip"
             :aria-label="style.tooltip"
             @mousedown.prevent
@@ -21,6 +23,8 @@
             <span class="style-pill__label">{{ style.label }}</span>
           </button>
         </div>
+
+        <span class="compact-toolbar__sep" aria-hidden="true"></span>
 
         <div class="compact-toolbar__right">
           <button
@@ -66,6 +70,8 @@
           :placeholder="placeholder"
           :value="modelValue"
           @input="onInput"
+          @click="syncActiveCallout"
+          @keyup="syncActiveCallout"
           @keydown="onTextareaKeydown"
           @paste="onPaste"
           @blur="onTextareaBlur"
@@ -117,6 +123,8 @@
             :key="style.action"
             type="button"
             class="toolbar-btn toolbar-btn--style"
+            :class="{ 'is-active': activeCalloutKind === style.kind }"
+            :aria-pressed="activeCalloutKind === style.kind"
             v-tooltip="style.tooltip"
             :aria-label="style.tooltip"
             @mousedown.prevent
@@ -154,6 +162,8 @@
             :placeholder="placeholder"
             :value="modelValue"
             @input="onInput"
+            @click="syncActiveCallout"
+            @keyup="syncActiveCallout"
             @keydown="onTextareaKeydown"
             @paste="onPaste"
             @blur="onTextareaBlur"
@@ -173,6 +183,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MarkdownPreviewCard from './MarkdownPreviewCard.vue'
 import {
   applyMarkdownAction,
+  detectActiveCalloutStyle,
   handleMarkdownTextareaKeydown,
 } from '../composables/useMarkdownEditorActions'
 import type { MarkdownEditorAction } from '../types'
@@ -210,6 +221,7 @@ const isPreviewMode = ref(false)
 const hashtagQuery = ref('')
 const hashtagStartPos = ref<number | null>(null)
 const hashtagActiveIndex = ref(0)
+const activeCalloutKind = ref<string | null>(null)
 const FULL_MODE_LOCK_CLASS = 'md-editor-full-open'
 const AUTO_GROW_MAX_PX = 380
 const { t } = useI18n()
@@ -218,33 +230,44 @@ const charCount = computed(() => props.modelValue.trim().length)
 const submitShortcutLabel = computed(() => (isMac ? '⌘↵' : 'Ctrl+↵'))
 
 const styleItems = computed<
-  Array<{ label: string; tooltip: string; icon: string; action: MarkdownEditorAction }>
+  Array<{
+    kind: string
+    label: string
+    tooltip: string
+    icon: string
+    action: MarkdownEditorAction
+  }>
 >(() => [
   {
+    kind: 'bubble',
     label: String(t('editor.styleBubble')),
     tooltip: String(t('editor.styleBubbleTooltip')),
     icon: '💬',
     action: 'styleBubble',
   },
   {
+    kind: 'thought',
     label: String(t('editor.styleThought')),
     tooltip: String(t('editor.styleThoughtTooltip')),
     icon: '☁',
     action: 'styleThought',
   },
   {
+    kind: 'quote',
     label: String(t('editor.styleQuote')),
     tooltip: String(t('editor.styleQuoteTooltip')),
     icon: '❝',
     action: 'styleQuote',
   },
   {
+    kind: 'note',
     label: String(t('editor.styleNote')),
     tooltip: String(t('editor.styleNoteTooltip')),
     icon: '✎',
     action: 'styleNote',
   },
   {
+    kind: 'spark',
     label: String(t('editor.styleSpark')),
     tooltip: String(t('editor.styleSparkTooltip')),
     icon: '✦',
@@ -334,10 +357,18 @@ function applyHashtagSuggestion(tagName: string) {
   })
 }
 
+function syncActiveCallout() {
+  const el = textareaRef.value
+  const val = el ? el.value : props.modelValue
+  const cursor = el ? (el.selectionStart ?? val.length) : val.length
+  activeCalloutKind.value = detectActiveCalloutStyle(val, cursor)
+}
+
 function onInput(event: Event) {
   const target = event.target as HTMLTextAreaElement
   emit('update:modelValue', target.value)
   updateHashtagState(target)
+  syncActiveCallout()
   syncAutoGrow()
 }
 
@@ -425,6 +456,7 @@ function onToolbarClick(action: MarkdownEditorAction) {
 
   if (!textareaRef.value) return
   applyMarkdownAction(textareaRef.value, action)
+  syncActiveCallout()
   syncAutoGrow()
 }
 
@@ -464,13 +496,19 @@ function onWindowKeydown(event: KeyboardEvent) {
 watch(
   () => props.modelValue,
   () => {
-    void nextTick(syncAutoGrow)
+    void nextTick(() => {
+      syncActiveCallout()
+      syncAutoGrow()
+    })
   },
 )
 
 onMounted(() => {
   window.addEventListener('keydown', onWindowKeydown)
-  void nextTick(syncAutoGrow)
+  void nextTick(() => {
+    syncActiveCallout()
+    syncAutoGrow()
+  })
 })
 
 onBeforeUnmount(() => {

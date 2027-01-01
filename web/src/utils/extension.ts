@@ -8,7 +8,14 @@ import { parseTweetUrl } from '@/utils/tweet'
 export type EchoExtensionDraft = {
   extensionType: string
   extension: string
-  website: { title: string; site: string }
+  website: {
+    title: string
+    site: string
+    description?: string
+    image?: string
+    favicon?: string
+    siteName?: string
+  }
   location: { latitude: number | null; longitude: number | null; placeholder: string }
   tweetUrl: string
 }
@@ -38,8 +45,21 @@ export function buildEchoExtension(draft: EchoExtensionDraft): App.Api.AXOXE.Ech
     case ExtensionType.GITHUBPROJ:
       return extension ? { type: ExtensionType.GITHUBPROJ, payload: { repoUrl: extension } } : null
     case ExtensionType.WEBSITE: {
-      const { title, site } = draft.website
-      return title && site ? { type: ExtensionType.WEBSITE, payload: { title, site } } : null
+      const { title, site, description, image, favicon, siteName } = draft.website
+      if (!title || !site) return null
+      const payload: {
+        title: string
+        site: string
+        description?: string
+        image?: string
+        favicon?: string
+        siteName?: string
+      } = { title, site }
+      if (description?.trim()) payload.description = description.trim()
+      if (image?.trim()) payload.image = image.trim()
+      if (favicon?.trim()) payload.favicon = favicon.trim()
+      if (siteName?.trim()) payload.siteName = siteName.trim()
+      return { type: ExtensionType.WEBSITE, payload }
     }
     case ExtensionType.LOCATION: {
       const { latitude, longitude, placeholder } = draft.location

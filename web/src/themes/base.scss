@@ -8,36 +8,6 @@ body {
   color: var(--color-text-primary);
 }
 
-html[data-accent='teal'] {
-  --color-accent: #166c63;
-  --color-accent-soft: #d7eeeb;
-}
-
-html.dark[data-accent='teal'] {
-  --color-accent: #5cc4b8;
-  --color-accent-soft: #223b39;
-}
-
-html[data-accent='indigo'] {
-  --color-accent: #3659a6;
-  --color-accent-soft: #dde5f7;
-}
-
-html.dark[data-accent='indigo'] {
-  --color-accent: #82a7f2;
-  --color-accent-soft: #27324a;
-}
-
-html[data-accent='pine'] {
-  --color-accent: #386b4a;
-  --color-accent-soft: #dcebe1;
-}
-
-html.dark[data-accent='pine'] {
-  --color-accent: #77be8e;
-  --color-accent-soft: #25392d;
-}
-
 ::selection {
   color: var(--selection-text-color);
   background-color: var(--selection-bg-color);

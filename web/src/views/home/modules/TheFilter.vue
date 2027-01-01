@@ -17,7 +17,7 @@
             type="text"
             v-model="searchContent"
             :placeholder="t('homeTop.searchPlaceholder')"
-            class="h-9 w-full! max-w-none rounded-[var(--radius-xs)]! border-[var(--filter-search-input-border)]! bg-transparent! shadow-none! text-[var(--color-text-secondary)] focus:ring-0!"
+            class="home-filter__input w-full! max-w-none border-0! bg-transparent! shadow-none! focus:ring-0!"
             @keyup.enter="($event.target as HTMLInputElement).blur()"
             @blur="handleSearch"
           />
@@ -252,39 +252,55 @@ watch(selectedTagIds, (ids) => {
 
 <style scoped>
 .home-filter__search-shell {
-  --kbd-reserve: 3.25rem;
+  --kbd-reserve: 2.65rem;
 
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0.3rem;
-
+  height: 2.05rem;
+  display: flex;
+  align-items: center;
   padding-right: var(--kbd-reserve);
-  border-radius: var(--radius-xs);
-  background: var(--filter-search-shell-bg);
-  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-border-subtle) 85%, transparent);
+  background: color-mix(in srgb, var(--color-bg-surface) 88%, var(--color-bg-canvas));
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.home-filter__search-shell:focus-within {
+  border-color: color-mix(in srgb, var(--color-accent) 42%, var(--color-border-subtle));
+  background: var(--color-bg-surface);
 }
 
 .home-filter__search-shell--with-chat {
-  --kbd-reserve: 5.6rem;
+  --kbd-reserve: 4.35rem;
 }
 
 .home-filter__search-shell--win {
-  --kbd-reserve: 4.5rem;
+  --kbd-reserve: 3.6rem;
 }
 
 .home-filter__search-shell--win.home-filter__search-shell--with-chat {
-  --kbd-reserve: 7rem;
+  --kbd-reserve: 5.3rem;
+}
+
+.home-filter__search-shell :deep(.home-filter__input) {
+  height: 100%;
+  padding: 0 0.65rem;
+  font-size: 0.8rem;
+  color: var(--color-text-primary);
 }
 
 .home-filter__shell-keys {
   position: absolute;
   top: 50%;
-  right: 0.4rem;
+  right: 0.3rem;
   transform: translateY(-50%);
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.2rem;
 }
 
 .home-filter__kbd-hint {
@@ -292,33 +308,27 @@ watch(selectedTagIds, (ids) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 1.75rem;
-  min-width: 2.25rem;
-  padding: 0.25rem 0.5rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
   font-family: var(--font-family-mono, monospace);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 500;
   line-height: 1;
-  color: var(--color-text-secondary);
-  background: var(--color-bg-muted);
-  border: 1px solid var(--color-border-subtle);
-  border-bottom-width: 2px;
-  border-radius: 6px;
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-bg-muted) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-border-subtle) 85%, transparent);
+  border-radius: 0.32rem;
   cursor: pointer;
   transition:
     color 0.15s ease,
     border-color 0.15s ease,
-    background 0.15s ease,
-    transform 0.08s ease;
+    background-color 0.15s ease;
 }
 
 .home-filter__kbd-hint:hover {
   color: var(--color-text-primary);
   border-color: var(--color-border-strong);
-}
-
-.home-filter__kbd-hint:active {
-  transform: translateY(1px);
+  background: var(--color-bg-muted);
 }
 
 .home-filter__chat-trigger {
@@ -327,37 +337,27 @@ watch(selectedTagIds, (ids) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.25rem;
-  height: 1.75rem;
-  padding: 0.25rem 0.5rem;
-  color: var(--color-text-secondary);
-  background: var(--color-bg-muted);
-  border: 1px solid var(--color-border-subtle);
-  border-bottom-width: 2px;
-  border-radius: 6px;
+  width: 1.45rem;
+  height: 1.45rem;
+  padding: 0;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
   cursor: pointer;
   transition:
     color 0.15s ease,
-    border-color 0.15s ease,
-    background 0.15s ease,
-    transform 0.08s ease,
-    box-shadow 0.15s ease;
+    background-color 0.15s ease;
 }
 
 .home-filter__chat-trigger:hover {
-  color: var(--color-text-primary);
-  border-color: var(--color-border-strong);
-  background: var(--color-bg-surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
-}
-
-.home-filter__chat-trigger:active {
-  transform: translateY(1px);
+  color: var(--color-accent);
+  background: var(--color-bg-muted);
 }
 
 .home-filter__chat-icon {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 0.92rem;
+  height: 0.92rem;
 }
 
 :deep(.home-filter__chat-trigger path) {

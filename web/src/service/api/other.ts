@@ -65,6 +65,56 @@ export function fetchGetWebsiteTitle(websiteURL: string) {
   })
 }
 
+export function fetchWebsitePreview(websiteURL: string) {
+  return request<App.Api.AXOXE.WebsitePreview>({
+    url: `/website/preview?website_url=${encodeURIComponent(websiteURL)}`,
+    method: 'GET',
+    silentError: true,
+    timeout: 12000,
+  })
+}
+
+const websitePreviewCache = new Map<string, App.Api.AXOXE.WebsitePreview | null>()
+const websitePreviewInflight = new Map<string, Promise<App.Api.AXOXE.WebsitePreview | null>>()
+const WEBSITE_PREVIEW_CACHE_MAX = 120
+
+/**
+ * Fetches rich OG link preview metadata with in-memory caching and inflight
+ * deduplication so timeline scrolling and repeated URLs never duplicate fetches.
+ */
+export function loadWebsitePreview(
+  websiteURL: string,
+): Promise<App.Api.AXOXE.WebsitePreview | null> {
+  const normalized = websiteURL.trim()
+  if (!normalized) return Promise.resolve(null)
+  if (websitePreviewCache.has(normalized)) {
+    return Promise.resolve(websitePreviewCache.get(normalized) ?? null)
+  }
+  const existing = websitePreviewInflight.get(normalized)
+  if (existing) return existing
+
+  const task = fetchWebsitePreview(normalized)
+    .then((res) => {
+      const value = res.code === 1 && res.data?.title ? res.data : null
+      if (websitePreviewCache.size >= WEBSITE_PREVIEW_CACHE_MAX) {
+        const oldestKey = websitePreviewCache.keys().next().value
+        if (oldestKey !== undefined) websitePreviewCache.delete(oldestKey)
+      }
+      websitePreviewCache.set(normalized, value)
+      return value
+    })
+    .catch(() => {
+      websitePreviewCache.set(normalized, null)
+      return null
+    })
+    .finally(() => {
+      websitePreviewInflight.delete(normalized)
+    })
+
+  websitePreviewInflight.set(normalized, task)
+  return task
+}
+
 export type MigrationSourceType = 'ech0' | 'memos' | 'capsule'
 
 export interface StartMigrationPayload {

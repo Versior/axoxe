@@ -429,11 +429,6 @@
   },
   "homeNav": {
     "themeToggleTitle": "Toggle theme (next: {mode})",
-    "accentToggleTitle": "Switch accent color",
-    "accentAmber": "Amber",
-    "accentTeal": "Teal",
-    "accentIndigo": "Indigo",
-    "accentPine": "Pine",
     "localeToggleTitle": "Switch language",
     "localeSyncFailed": "Failed to sync language preference",
     "themeLight": "Light",

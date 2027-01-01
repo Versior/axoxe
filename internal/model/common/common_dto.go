@@ -132,6 +132,15 @@ type GetWebsiteTitleDto struct {
 	WebSiteURL string `json:"website_url" form:"website_url" binding:"required"`
 }
 
+type WebsitePreviewDto struct {
+	URL         string `json:"url"`
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+	Image       string `json:"image,omitempty"`
+	Favicon     string `json:"favicon,omitempty"`
+	SiteName    string `json:"site_name,omitempty"`
+}
+
 type ThumbCacheStatsDto struct {
 	FileCount  int   `json:"file_count"`
 	TotalBytes int64 `json:"total_bytes"`

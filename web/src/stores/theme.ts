@@ -6,8 +6,6 @@ import { ref } from 'vue'
 import { localStg } from '@/utils/storage'
 
 export type ThemeMode = 'light' | 'dark' | 'sunny'
-export type AccentPreset = 'amber' | 'teal' | 'indigo' | 'pine'
-export const ACCENT_PRESETS: readonly AccentPreset[] = ['amber', 'teal', 'indigo', 'pine']
 type ThemeType = 'light' | 'dark' | 'sunny'
 const THEME_COLOR_META_NAME = 'theme-color'
 const THEME_COLOR_FALLBACK: Record<ThemeType, string> = {
@@ -19,7 +17,6 @@ const THEME_COLOR_FALLBACK: Record<ThemeType, string> = {
 export const useThemeStore = defineStore('themeStore', () => {
   const savedThemeMode = localStg.getItem('themeMode')
   const savedTheme = localStg.getItem('theme')
-  const savedAccent = localStg.getItem<string>('themeAccent')
 
   const mode = ref<ThemeMode>(
     savedThemeMode === 'light' || savedThemeMode === 'dark' || savedThemeMode === 'sunny'
@@ -31,26 +28,6 @@ export const useThemeStore = defineStore('themeStore', () => {
       ? savedTheme
       : 'light',
   )
-  const accent = ref<AccentPreset>(
-    savedAccent === 'teal' || savedAccent === 'indigo' || savedAccent === 'pine'
-      ? savedAccent
-      : 'amber',
-  )
-
-  const applyAccent = () => {
-    const rootEl = document.documentElement
-    if (accent.value === 'amber') {
-      delete rootEl.dataset.accent
-    } else {
-      rootEl.dataset.accent = accent.value
-    }
-    localStg.setItem('themeAccent', accent.value)
-  }
-
-  const setAccent = (next: AccentPreset) => {
-    accent.value = next
-    applyAccent()
-  }
 
   const applyThemeToggle = () => {
     if (mode.value === 'light') {
@@ -147,15 +124,14 @@ export const useThemeStore = defineStore('themeStore', () => {
   }
 
   const init = () => {
+    delete document.documentElement.dataset.accent
+    localStg.removeItem('themeAccent')
     applyTheme()
-    applyAccent()
   }
 
   return {
     theme,
     mode,
-    accent,
-    setAccent,
     toggleTheme,
     applyTheme,
     init,

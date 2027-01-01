@@ -429,11 +429,6 @@
   },
   "homeNav": {
     "themeToggleTitle": "テーマを切替（次：{mode}）",
-    "accentToggleTitle": "アクセントカラーを切替",
-    "accentAmber": "アンバー",
-    "accentTeal": "ティール",
-    "accentIndigo": "インディゴ",
-    "accentPine": "パイン",
     "localeToggleTitle": "表示言語を切り替え",
     "localeSyncFailed": "言語設定の同期に失敗しました",
     "themeLight": "ライト",

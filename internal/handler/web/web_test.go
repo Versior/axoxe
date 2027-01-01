@@ -66,7 +66,8 @@ func TestTemplates_HomeRendersAbsoluteSocialMeta(t *testing.T) {
 	r := newTemplatesRouterWith(stubSettings{
 		setting: settingModel.SystemSetting{
 			SiteTitle:     "My Blog",
-			ServerName:    "My Blog",
+			ServerName:    "Quiet Notes",
+			SiteBio:       "Short daily thoughts and links.",
 			DefaultLocale: "en-US",
 		},
 	}, stubEchoes{})
@@ -78,7 +79,10 @@ func TestTemplates_HomeRendersAbsoluteSocialMeta(t *testing.T) {
 		t.Fatalf("expected %d, got %d", http.StatusOK, rec.Code)
 	}
 	for _, want := range []string{
-		`<title>Home | My Blog</title>`,
+		`<title>My Blog</title>`,
+		`<meta name="description" content="Short daily thoughts and links." />`,
+		`<meta property="og:title" content="My Blog" />`,
+		`<meta property="og:description" content="Short daily thoughts and links." />`,
 		`<link rel="canonical" href="http://blog.example.com/" />`,
 		`<meta property="og:url" content="http://blog.example.com/" />`,
 		`<meta property="og:image" content="http://blog.example.com/og-cover.jpg" />`,
@@ -376,10 +380,35 @@ func TestSetCacheControlHeader_IndexDisablesCacheStorage(t *testing.T) {
 }
 
 func TestPlainTextStripsMarkup(t *testing.T) {
-	got := plainText("## Title\n\n![img](/a.png) [link](https://x.test) **bold** `code`\n\n- item")
-	want := "Title\nlink bold code\nitem"
+	got := plainText("## Title\n\n> [!thought]\n> Clean thought with [[echo:abc-1234|Backlink]]\n\n![img](/a.png) [link](https://x.test) **bold** `code`\n\n- item")
+	want := "Title\nClean thought with Backlink\nlink bold code\nitem"
 	if got != want {
 		t.Fatalf("plainText() = %q, want %q", got, want)
+	}
+}
+
+func TestTemplates_EchoFallsBackToMarkdownImageForOG(t *testing.T) {
+	echo := &echoModel.Echo{
+		ID:        testEchoID,
+		Content:   "> [!spark]\n> Inline visual note\n\n![cover](/api/files/inline-cover.webp)",
+		CreatedAt: 1735689600,
+	}
+	r := newTemplatesRouterWith(
+		stubSettings{setting: settingModel.SystemSetting{SiteTitle: "My Blog"}},
+		stubEchoes{echo: echo},
+	)
+
+	body := get(r, "/echo/"+testEchoID).Body.String()
+	for _, want := range []string{
+		`<title>Inline visual note | My Blog</title>`,
+		`<meta property="og:image" content="http://blog.example.com/api/files/inline-cover.webp" />`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("expected body to contain %q\nbody:\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, "[!spark]") {
+		t.Fatalf("callout marker should not leak into social meta, body:\n%s", body)
 	}
 }
 
