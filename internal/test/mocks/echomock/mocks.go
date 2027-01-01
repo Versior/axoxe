@@ -738,6 +738,78 @@ func (_c *MockService_GetReactionCatalog_Call) RunAndReturn(run func() []model.R
 	return _c
 }
 
+// GetRelatedEchos provides a mock function for the type MockService
+func (_mock *MockService) GetRelatedEchos(ctx context.Context, id string, limit int) (model.RelatedEchosResult, error) {
+	ret := _mock.Called(ctx, id, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetRelatedEchos")
+	}
+
+	var r0 model.RelatedEchosResult
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) (model.RelatedEchosResult, error)); ok {
+		return returnFunc(ctx, id, limit)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) model.RelatedEchosResult); ok {
+		r0 = returnFunc(ctx, id, limit)
+	} else {
+		r0 = ret.Get(0).(model.RelatedEchosResult)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, int) error); ok {
+		r1 = returnFunc(ctx, id, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_GetRelatedEchos_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetRelatedEchos'
+type MockService_GetRelatedEchos_Call struct {
+	*mock.Call
+}
+
+// GetRelatedEchos is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - limit int
+func (_e *MockService_Expecter) GetRelatedEchos(ctx any, id any, limit any) *MockService_GetRelatedEchos_Call {
+	return &MockService_GetRelatedEchos_Call{Call: _e.mock.On("GetRelatedEchos", ctx, id, limit)}
+}
+
+func (_c *MockService_GetRelatedEchos_Call) Run(run func(ctx context.Context, id string, limit int)) *MockService_GetRelatedEchos_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_GetRelatedEchos_Call) Return(relatedEchosResult model.RelatedEchosResult, err error) *MockService_GetRelatedEchos_Call {
+	_c.Call.Return(relatedEchosResult, err)
+	return _c
+}
+
+func (_c *MockService_GetRelatedEchos_Call) RunAndReturn(run func(ctx context.Context, id string, limit int) (model.RelatedEchosResult, error)) *MockService_GetRelatedEchos_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetTodayEchos provides a mock function for the type MockService
 func (_mock *MockService) GetTodayEchos(ctx context.Context, timezone string) ([]model.Echo, error) {
 	ret := _mock.Called(ctx, timezone)
@@ -1544,6 +1616,86 @@ func (_c *MockRepository_GetAllTags_Call) RunAndReturn(run func() ([]model.Tag, 
 	return _c
 }
 
+// GetBacklinkEchos provides a mock function for the type MockRepository
+func (_mock *MockRepository) GetBacklinkEchos(ctx context.Context, targetEchoID string, scope model.PrivateScope, limit int) ([]model.Echo, error) {
+	ret := _mock.Called(ctx, targetEchoID, scope, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetBacklinkEchos")
+	}
+
+	var r0 []model.Echo
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, model.PrivateScope, int) ([]model.Echo, error)); ok {
+		return returnFunc(ctx, targetEchoID, scope, limit)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, model.PrivateScope, int) []model.Echo); ok {
+		r0 = returnFunc(ctx, targetEchoID, scope, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]model.Echo)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, model.PrivateScope, int) error); ok {
+		r1 = returnFunc(ctx, targetEchoID, scope, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockRepository_GetBacklinkEchos_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetBacklinkEchos'
+type MockRepository_GetBacklinkEchos_Call struct {
+	*mock.Call
+}
+
+// GetBacklinkEchos is a helper method to define mock.On call
+//   - ctx context.Context
+//   - targetEchoID string
+//   - scope model.PrivateScope
+//   - limit int
+func (_e *MockRepository_Expecter) GetBacklinkEchos(ctx any, targetEchoID any, scope any, limit any) *MockRepository_GetBacklinkEchos_Call {
+	return &MockRepository_GetBacklinkEchos_Call{Call: _e.mock.On("GetBacklinkEchos", ctx, targetEchoID, scope, limit)}
+}
+
+func (_c *MockRepository_GetBacklinkEchos_Call) Run(run func(ctx context.Context, targetEchoID string, scope model.PrivateScope, limit int)) *MockRepository_GetBacklinkEchos_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 model.PrivateScope
+		if args[2] != nil {
+			arg2 = args[2].(model.PrivateScope)
+		}
+		var arg3 int
+		if args[3] != nil {
+			arg3 = args[3].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRepository_GetBacklinkEchos_Call) Return(echos []model.Echo, err error) *MockRepository_GetBacklinkEchos_Call {
+	_c.Call.Return(echos, err)
+	return _c
+}
+
+func (_c *MockRepository_GetBacklinkEchos_Call) RunAndReturn(run func(ctx context.Context, targetEchoID string, scope model.PrivateScope, limit int) ([]model.Echo, error)) *MockRepository_GetBacklinkEchos_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetEchosById provides a mock function for the type MockRepository
 func (_mock *MockRepository) GetEchosById(ctx context.Context, id string) (*model.Echo, error) {
 	ret := _mock.Called(ctx, id)
@@ -1969,6 +2121,92 @@ func (_c *MockRepository_GetRandomEcho_Call) Return(echo *model.Echo, err error)
 }
 
 func (_c *MockRepository_GetRandomEcho_Call) RunAndReturn(run func(scope model.PrivateScope) (*model.Echo, error)) *MockRepository_GetRandomEcho_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetRelatedEchosByTags provides a mock function for the type MockRepository
+func (_mock *MockRepository) GetRelatedEchosByTags(ctx context.Context, echoID string, tagIDs []string, scope model.PrivateScope, limit int) ([]model.Echo, error) {
+	ret := _mock.Called(ctx, echoID, tagIDs, scope, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetRelatedEchosByTags")
+	}
+
+	var r0 []model.Echo
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string, model.PrivateScope, int) ([]model.Echo, error)); ok {
+		return returnFunc(ctx, echoID, tagIDs, scope, limit)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string, model.PrivateScope, int) []model.Echo); ok {
+		r0 = returnFunc(ctx, echoID, tagIDs, scope, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]model.Echo)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, []string, model.PrivateScope, int) error); ok {
+		r1 = returnFunc(ctx, echoID, tagIDs, scope, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockRepository_GetRelatedEchosByTags_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetRelatedEchosByTags'
+type MockRepository_GetRelatedEchosByTags_Call struct {
+	*mock.Call
+}
+
+// GetRelatedEchosByTags is a helper method to define mock.On call
+//   - ctx context.Context
+//   - echoID string
+//   - tagIDs []string
+//   - scope model.PrivateScope
+//   - limit int
+func (_e *MockRepository_Expecter) GetRelatedEchosByTags(ctx any, echoID any, tagIDs any, scope any, limit any) *MockRepository_GetRelatedEchosByTags_Call {
+	return &MockRepository_GetRelatedEchosByTags_Call{Call: _e.mock.On("GetRelatedEchosByTags", ctx, echoID, tagIDs, scope, limit)}
+}
+
+func (_c *MockRepository_GetRelatedEchosByTags_Call) Run(run func(ctx context.Context, echoID string, tagIDs []string, scope model.PrivateScope, limit int)) *MockRepository_GetRelatedEchosByTags_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		var arg3 model.PrivateScope
+		if args[3] != nil {
+			arg3 = args[3].(model.PrivateScope)
+		}
+		var arg4 int
+		if args[4] != nil {
+			arg4 = args[4].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRepository_GetRelatedEchosByTags_Call) Return(echos []model.Echo, err error) *MockRepository_GetRelatedEchosByTags_Call {
+	_c.Call.Return(echos, err)
+	return _c
+}
+
+func (_c *MockRepository_GetRelatedEchosByTags_Call) RunAndReturn(run func(ctx context.Context, echoID string, tagIDs []string, scope model.PrivateScope, limit int) ([]model.Echo, error)) *MockRepository_GetRelatedEchosByTags_Call {
 	_c.Call.Return(run)
 	return _c
 }

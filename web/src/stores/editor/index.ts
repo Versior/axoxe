@@ -4,7 +4,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { theToast } from '@/utils/toast'
-import { fetchAddEcho, fetchGetEchoById, fetchUpdateEcho } from '@/service/api'
+import { fetchAddEcho, fetchGetEchoById, fetchUpdateEcho, fetchUploadFile } from '@/service/api'
 import { Mode, ExtensionType, ImageLayout, VideoLayout, AudioLayout } from '@/enums/enums'
 import { FILE_CATEGORY, FILE_STORAGE_TYPE } from '@/constants/file'
 import {
@@ -34,12 +34,22 @@ export const useEditorStore = defineStore('editorStore', () => {
   const isUpdateMode = computed(() => session.value.kind === 'update')
   const updateEcho = computed(() => (session.value.kind === 'update' ? session.value.echo : null))
 
+  const DEFAULT_PRIVATE_KEY = 'editor_default_private_v1'
+  const MAX_ECHO_TAGS = 8
+  const defaultPrivate = ref<boolean>(localStg.getItem<boolean>(DEFAULT_PRIVATE_KEY) === true)
+
   const echoToAdd = ref<App.Api.AXOXE.EchoToAdd>({
     content: '',
-    private: false,
+    private: defaultPrivate.value,
     layout: ImageLayout.WATERFALL,
   })
   const tagToAdd = ref<string[]>([])
+
+  const setDefaultPrivate = (value: boolean) => {
+    defaultPrivate.value = value
+    echoToAdd.value.private = value
+    localStg.setItem(DEFAULT_PRIVATE_KEY, value)
+  }
 
   const hasContent = computed(() => !!echoToAdd.value.content?.trim())
 
@@ -100,7 +110,7 @@ export const useEditorStore = defineStore('editorStore', () => {
 
     echoToAdd.value = {
       content: '',
-      private: false,
+      private: defaultPrivate.value,
       layout: ImageLayout.WATERFALL,
     }
     files.fileToAdd.value = {
@@ -216,25 +226,28 @@ export const useEditorStore = defineStore('editorStore', () => {
       }
 
       if (!isUpdateMode.value) {
-        theToast.promise(fetchAddEcho(payload), {
-          loading: t('editor.publishing'),
-          success: (res) => {
-            if (res.code === 1) {
-              resetHomeTimelineState()
-              clearEditor()
-              echoStore.refreshEchos()
-              setMode(Mode.ECH0)
-              echoStore.getTags()
-              jumpToHomeTimeline()
-              return t('editor.publishSuccess')
-            } else {
-              return t('editor.publishFailed')
-            }
-          },
-          error: t('editor.publishFailed'),
-        })
+        const runPublish = async () => {
+          const res = await fetchAddEcho(payload)
+          if (res.code !== 1) {
+            throw new Error(res.msg || t('editor.publishFailed'))
+          }
+          resetHomeTimelineState()
+          clearEditor()
+          echoStore.refreshEchos()
+          setMode(Mode.ECH0)
+          echoStore.getTags()
+          jumpToHomeTimeline()
+          return res
+        }
 
-        isSubmitting.value = false
+        const publishTask = runPublish()
+        theToast.promise(publishTask, {
+          loading: t('editor.publishing'),
+          success: () => t('editor.publishSuccess'),
+          error: (err: unknown) =>
+            err instanceof Error && err.message ? err.message : t('editor.publishFailed'),
+        })
+        await publishTask.catch(() => undefined)
         return
       }
 
@@ -247,27 +260,33 @@ export const useEditorStore = defineStore('editorStore', () => {
 
         const updatePayload: App.Api.AXOXE.EchoToUpdate = { ...target, ...payload }
 
-        theToast.promise(fetchUpdateEcho(updatePayload), {
-          loading: justSyncFiles ? t('editor.syncingFiles') : t('editor.updating'),
-          success: (res) => {
-            if (res.code === 1 && !justSyncFiles) {
-              if (res.data) {
-                echoStore.replaceEcho(res.data)
-              }
-              clearEditor()
-              session.value = { kind: 'compose' }
-              setMode(Mode.ECH0)
-              echoStore.getTags()
-              backToTimelineTab()
-              return t('editor.updateSuccess')
-            } else if (res.code === 1 && justSyncFiles) {
-              return t('editor.updateSuccessWithSync')
-            } else {
-              return t('editor.updateFailed')
+        const runUpdate = async () => {
+          const res = await fetchUpdateEcho(updatePayload)
+          if (res.code !== 1) {
+            throw new Error(res.msg || t('editor.updateFailed'))
+          }
+          if (!justSyncFiles) {
+            if (res.data) {
+              echoStore.replaceEcho(res.data)
             }
-          },
-          error: t('editor.updateFailed'),
+            clearEditor()
+            session.value = { kind: 'compose' }
+            setMode(Mode.ECH0)
+            echoStore.getTags()
+            backToTimelineTab()
+          }
+          return res
+        }
+
+        const updateTask = runUpdate()
+        theToast.promise(updateTask, {
+          loading: justSyncFiles ? t('editor.syncingFiles') : t('editor.updating'),
+          success: () =>
+            justSyncFiles ? t('editor.updateSuccessWithSync') : t('editor.updateSuccess'),
+          error: (err: unknown) =>
+            err instanceof Error && err.message ? err.message : t('editor.updateFailed'),
         })
+        await updateTask.catch(() => undefined)
       }
     } finally {
       isSubmitting.value = false
@@ -364,6 +383,77 @@ export const useEditorStore = defineStore('editorStore', () => {
     theToast.info(t('editor.exitUpdateModeSuccess'))
   }
 
+  const addTagByName = (rawName: string): boolean => {
+    const cleaned = rawName.trim().replace(/^#+/, '')
+    if (!cleaned) return false
+    if (tagToAdd.value.includes(cleaned)) return true
+    if (tagToAdd.value.length >= MAX_ECHO_TAGS) {
+      theToast.warning(t('editor.tagPickerLimit', { max: MAX_ECHO_TAGS }))
+      return false
+    }
+    tagToAdd.value = [...tagToAdd.value, cleaned]
+    return true
+  }
+
+  const quoteEcho = (echo: App.Api.AXOXE.Echo) => {
+    if (isUpdateMode.value) {
+      session.value = { kind: 'compose' }
+      clearEditor()
+    }
+    const firstLine = (echo.content || '')
+      .replace(/^>\s*\[!(?:bubble|thought|quote|note|spark)\][^\n]*\n?/i, '')
+      .replace(/\[\[echo:[^|\]]+\|?([^\]]*)\]\]/g, '$1')
+      .replace(/[#>*`~_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    const summary =
+      firstLine.length > 36
+        ? `${firstLine.slice(0, 36)}…`
+        : firstLine || t('markdown.echoRefFallback')
+    const token = `[[echo:${echo.id}|${summary}]]`
+    const existing = echoToAdd.value.content.trim()
+    echoToAdd.value.content = existing ? `${existing}\n\n${token}\n` : `${token}\n\n`
+    setMode(Mode.ECH0)
+  }
+
+  const uploadPastedImages = async (imageFiles: File[]) => {
+    if (!imageFiles.length || files.fileUploading.value) return
+    const remembered =
+      localStg.getItem<App.Api.File.StorageType>('file_storage_type') ?? FILE_STORAGE_TYPE.LOCAL
+    const storageType =
+      remembered === FILE_STORAGE_TYPE.EXTERNAL ? FILE_STORAGE_TYPE.LOCAL : remembered
+
+    files.fileUploading.value = true
+    try {
+      const uploaded: App.Api.AXOXE.FileToAdd[] = []
+      for (const file of imageFiles) {
+        const res = await fetchUploadFile(file, storageType, FILE_CATEGORY.IMAGE)
+        if (res.code === 1 && res.data) {
+          uploaded.push({
+            id: res.data.id,
+            url: res.data.url,
+            storage_type: res.data.storage_type ?? storageType,
+            category: res.data.category,
+            content_type: res.data.content_type,
+            key: res.data.key,
+            size: res.data.size,
+            width: res.data.width,
+            height: res.data.height,
+          })
+        }
+      }
+      if (uploaded.length > 0) {
+        files.setSelectedCategory(FILE_CATEGORY.IMAGE)
+        await handleUppyUploaded(uploaded)
+        theToast.success(t('editor.pasteImageUploaded', { count: uploaded.length }))
+      }
+    } catch {
+      theToast.error(t('editor.pasteImageFailed'))
+    } finally {
+      files.fileUploading.value = false
+    }
+  }
+
   const init = () => {
     draft.initDraftLifecycle()
   }
@@ -400,8 +490,17 @@ export const useEditorStore = defineStore('editorStore', () => {
     tweetToAdd: extension.tweetToAdd,
     extensionPreview: extension.extensionPreview,
     tagToAdd,
+    defaultPrivate,
+    draftRestored: draft.draftRestored,
+    lastSavedAt: draft.lastSavedAt,
 
     init,
+    setDefaultPrivate,
+    dismissDraftRestored: draft.dismissDraftRestored,
+    disposeDraftLifecycle: draft.disposeDraftLifecycle,
+    addTagByName,
+    quoteEcho,
+    uploadPastedImages,
     setMode,
     toggleMode,
     clearEditor,

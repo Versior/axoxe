@@ -1,6 +1,14 @@
 {
   "endpoints": [
     "https://api.injahow.cn/meting/",
-    "https://v.iarc.top/"
+    "https://api.gengbo.top/meting-api/api",
+    "https://api.crowya.com/meting/",
+    "https://api.amarea.cn/meting/",
+    "https://music.zhheo.com/meting-api/",
+    "https://v.iarc.top/",
+    "https://api-meting.luozhinet.com/api",
+    "https://meting-api.saop.cc/api",
+    "https://meting-api-omega.vercel.app/api",
+    "https://meting.ccknbc.cc/api"
   ]
 }

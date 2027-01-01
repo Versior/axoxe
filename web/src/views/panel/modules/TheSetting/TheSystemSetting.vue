@@ -164,35 +164,7 @@
           class="w-full py-1!"
         />
       </div>
-      <div
-        class="flex flex-row items-center justify-start text-[var(--color-text-secondary)] gap-2 mb-1"
-      >
-        <h2 class="font-semibold min-w-28 md:min-w-32 shrink-0 break-words leading-5">
-          {{ t('systemSetting.metingApi') }}:
-        </h2>
-        <span
-          v-if="!editMode"
-          class="flex-1 min-w-0 truncate inline-block align-middle"
-          v-tooltip="SystemSetting.meting_api"
-          style="vertical-align: middle"
-        >
-          {{
-            SystemSetting.meting_api.length === 0
-              ? t('systemSetting.metingApiAuto')
-              : SystemSetting.meting_api
-          }}
-        </span>
-        <BaseInput
-          v-else
-          v-model="SystemSetting.meting_api"
-          type="text"
-          :placeholder="t('systemSetting.metingApiPlaceholder')"
-          class="w-full py-1!"
-        />
-      </div>
-      <p class="text-sm text-[var(--color-text-muted)] mb-3">
-        {{ t('systemSetting.metingApiHint') }}
-      </p>
+      <TheMetingEndpointManager />
       <div class="flex flex-row justify-start text-[var(--color-text-secondary)] gap-2 mb-1">
         <h2 class="font-semibold min-w-28 md:min-w-32 shrink-0 break-words leading-5">
           {{ t('systemSetting.customCss') }}:
@@ -300,6 +272,7 @@ import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTextArea from '@/components/common/BaseTextArea.vue'
 import BaseEditCapsule from '@/components/common/BaseEditCapsule.vue'
+import TheMetingEndpointManager from './TheMetingEndpointManager.vue'
 import { MarkdownEditor } from '@/editor'
 import { computed, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'

@@ -61,16 +61,19 @@ describe('Meting failure-triggered source updates', () => {
   })
 
   it('skips sources whose audio failed, then stops after all candidates fail', async () => {
-    const failed = new Set(['https://api.injahow.cn/meting/'])
+    const { DEFAULT_METING_ENDPOINTS } = await import('../../src/utils/meting')
+    const failed = new Set([DEFAULT_METING_ENDPOINTS[0]!])
     fetchMock
       .mockResolvedValueOnce(
-        Response.json({ endpoints: ['https://api.injahow.cn/meting/', 'https://v.iarc.top/'] }),
+        Response.json({
+          endpoints: [DEFAULT_METING_ENDPOINTS[0]!, DEFAULT_METING_ENDPOINTS[1]!],
+        }),
       )
-      .mockResolvedValueOnce(new Response('', { status: 502 }))
+      .mockImplementation(async () => new Response('', { status: 502 }))
 
     await expect(load('', failed)).rejects.toThrow('Meting API HTTP 502')
-    expect(failed.size).toBe(2)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(failed.size).toBe(DEFAULT_METING_ENDPOINTS.length)
+    expect(fetchMock).toHaveBeenCalledTimes(DEFAULT_METING_ENDPOINTS.length)
   })
 
   it('does not refresh or change sources when the caller cancels', async () => {
@@ -95,5 +98,25 @@ describe('Meting failure-triggered source updates', () => {
     expect(buildMetingURL('https://example.test/:server/:type/:id', source)).toBe(
       'https://example.test/netease/song/591321',
     )
+  })
+
+  it('tries configured backup endpoints in order before refreshing the public catalog', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response('', { status: 502 }))
+      .mockResolvedValueOnce(trackResponse())
+
+    const { loadMetingTrack } = await import('../../src/utils/meting')
+    const result = await loadMetingTrack(
+      source,
+      ['https://dead.example.test/api', 'https://backup.example.test/api'],
+      new AbortController().signal,
+      new Set(),
+    )
+
+    expect(result.endpoint).toBe('https://backup.example.test/api')
+    expect(fetchMock.mock.calls.map(([url]) => String(url).split('?')[0])).toEqual([
+      'https://dead.example.test/api',
+      'https://backup.example.test/api',
+    ])
   })
 })

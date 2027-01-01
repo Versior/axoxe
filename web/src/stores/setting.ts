@@ -38,6 +38,7 @@ export const useSettingStore = defineStore('settingStore', () => {
     footer_content: '',
     footer_link: '',
     meting_api: '',
+    meting_apis: [],
     custom_css: '',
     custom_js: '',
     privacy_policy: '',

@@ -18,6 +18,15 @@ export function fetchUpdateSettings(systemSetting: App.Api.Setting.SystemSetting
   })
 }
 
+export function fetchTestMetingEndpoints(endpoints: string[]) {
+  return request<App.Api.Setting.TestMetingEndpointsResult>({
+    url: '/settings/meting/test',
+    method: 'POST',
+    data: { endpoints },
+    silentError: true,
+  })
+}
+
 export function fetchGetS3Settings() {
   return request<App.Api.Setting.S3Setting>({
     url: '/s3/settings',

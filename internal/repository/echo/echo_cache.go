@@ -58,6 +58,14 @@ func GetEchoPageCacheKey(page, pageSize int, search string, scope model.PrivateS
 	) + ":" + search + ":" + scope.CacheTag()
 }
 
+func GetDefaultQueryCacheKey(page, pageSize int, cursorMode bool, scope model.PrivateScope) string {
+	mode := "page"
+	if cursorMode {
+		mode = "cursor"
+	}
+	return EchoPageCacheKeyPrefix + ":q:" + mode + ":" + strconv.Itoa(page) + ":" + strconv.Itoa(pageSize) + ":" + scope.CacheTag()
+}
+
 func ClearEchoPageCache(cache *cache.Cache) {
 	for _, key := range echoPageCacheKeys.SnapshotAndReset() {
 		cache.Delete(key)

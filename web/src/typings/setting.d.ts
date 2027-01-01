@@ -16,6 +16,7 @@ declare namespace App {
         footer_content: string
         footer_link: string
         meting_api: string
+        meting_apis?: string[]
         custom_css: string
         custom_js: string
         privacy_policy: string
@@ -153,6 +154,25 @@ declare namespace App {
         context_window: number
         /** Omitted = not sent; the model runs at its own default. */
         temperature?: number
+      }
+
+      type MetingPlatformProbeResult = {
+        ok: boolean
+        latency_ms: number
+        track_name?: string
+        error?: string
+      }
+
+      type MetingEndpointProbeResult = {
+        endpoint: string
+        ok: boolean
+        latency_ms: number
+        netease: MetingPlatformProbeResult
+        tencent: MetingPlatformProbeResult
+      }
+
+      type TestMetingEndpointsResult = {
+        results: MetingEndpointProbeResult[]
       }
     }
   }

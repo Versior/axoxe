@@ -29,6 +29,10 @@ type (
 	EchoIDInput struct {
 		ID string `path:"id" format:"uuid" doc:"Echo ID"`
 	}
+	GetRelatedEchosInput struct {
+		ID    string `path:"id" format:"uuid" doc:"Echo ID"`
+		Limit int    `query:"limit" default:"6" doc:"Maximum items per section; default 6, maximum 20"`
+	}
 	QueryEchosInput struct {
 		Body commonModel.EchoQueryDto
 	}
@@ -68,12 +72,13 @@ type (
 )
 
 type (
-	EchoOutput     = commonModel.Result[*model.Echo]
-	EchoListOutput = commonModel.Result[[]model.Echo]
-	EchoPageOutput = commonModel.Result[commonModel.PageQueryResult[[]model.Echo]]
-	TagOutput      = commonModel.Result[*model.Tag]
-	TagListOutput  = commonModel.Result[[]model.Tag]
-	EmptyOutput    = commonModel.Result[any]
+	EchoOutput        = commonModel.Result[*model.Echo]
+	EchoListOutput    = commonModel.Result[[]model.Echo]
+	EchoPageOutput    = commonModel.Result[commonModel.PageQueryResult[[]model.Echo]]
+	RelatedEchoOutput = commonModel.Result[model.RelatedEchosResult]
+	TagOutput         = commonModel.Result[*model.Tag]
+	TagListOutput     = commonModel.Result[[]model.Tag]
+	EmptyOutput       = commonModel.Result[any]
 
 	ReactionListOutput    = commonModel.Result[[]model.ReactionCount]
 	ReactionCatalogOutput = commonModel.Result[[]model.ReactionEmoji]
@@ -128,6 +133,14 @@ func (echoHandler *EchoHandler) GetEchoById(ctx context.Context, in *EchoIDInput
 		return EchoOutput{}, err
 	}
 	return commonModel.OK(echo, commonModel.GET_ECHO_BY_ID_SUCCESS), nil
+}
+
+func (echoHandler *EchoHandler) GetRelatedEchos(ctx context.Context, in *GetRelatedEchosInput) (RelatedEchoOutput, error) {
+	result, err := echoHandler.echoService.GetRelatedEchos(ctx, in.ID, in.Limit)
+	if err != nil {
+		return RelatedEchoOutput{}, err
+	}
+	return commonModel.OK(result, commonModel.GET_RELATED_ECHOS_SUCCESS), nil
 }
 
 func (echoHandler *EchoHandler) QueryEchos(ctx context.Context, in *QueryEchosInput) (EchoPageOutput, error) {

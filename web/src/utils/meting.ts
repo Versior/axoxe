@@ -6,6 +6,27 @@ import { normalizeMetingTrack } from './musicPlayer'
 const catalogURL = 'https://raw.githubusercontent.com/Versior/axoxe/main/web/public/music-apis.json'
 const preferredEndpoints = new Map<string, string>()
 
+export const DEFAULT_METING_ENDPOINTS: readonly string[] = [...bundledCatalog.endpoints]
+
+export function resolveConfiguredMetingEndpoints(setting?: {
+  meting_api?: string
+  meting_apis?: string[]
+}): string[] {
+  const list: string[] = []
+  const seen = new Set<string>()
+  const push = (raw?: string) => {
+    const trimmed = raw?.trim()
+    if (!trimmed || seen.has(trimmed)) return
+    seen.add(trimmed)
+    list.push(trimmed)
+  }
+  if (Array.isArray(setting?.meting_apis) && setting.meting_apis.length > 0) {
+    for (const item of setting.meting_apis) push(item)
+  }
+  push(setting?.meting_api)
+  return list
+}
+
 type MusicSource = { server: string; type: string; id: string }
 
 async function refreshEndpoints() {
@@ -41,16 +62,32 @@ export function buildMetingURL(base: string, info: MusicSource) {
 
 export async function loadMetingTrack(
   info: MusicSource,
-  customAPI: string,
+  customAPI: string | string[],
   signal: AbortSignal,
   failedEndpoints: Set<string>,
 ) {
-  const sourceKey = `${info.server}|${customAPI.trim()}`
-  const firstEndpoint =
-    preferredEndpoints.get(sourceKey) ?? (customAPI.trim() || bundledCatalog.endpoints[0]!)
-  const endpoints = [firstEndpoint]
+  const configuredList = Array.isArray(customAPI)
+    ? [...new Set(customAPI.map((item) => item.trim()).filter(Boolean))]
+    : customAPI.trim()
+      ? [customAPI.trim()]
+      : []
+  const sourceKey = `${info.server}|${configuredList.join(',')}`
+  const preferred = preferredEndpoints.get(sourceKey)
+  const initialEndpoints: string[] = []
+  if (preferred) initialEndpoints.push(preferred)
+  for (const endpoint of configuredList) {
+    if (!initialEndpoints.includes(endpoint)) initialEndpoints.push(endpoint)
+  }
+  if (initialEndpoints.length === 0) {
+    initialEndpoints.push(bundledCatalog.endpoints[0]!)
+  }
+
+  const endpoints = [...initialEndpoints]
+  let catalogLoaded = false
   let lastError: unknown = new Error('No available public music API')
-  for (const endpoint of endpoints) {
+
+  for (let index = 0; index < endpoints.length; index += 1) {
+    const endpoint = endpoints[index]!
     signal.throwIfAborted()
     if (!failedEndpoints.has(endpoint)) {
       try {
@@ -69,13 +106,12 @@ export async function loadMetingTrack(
         lastError = error
       }
     }
-    if (endpoints.length === 1) {
+    if (!catalogLoaded && index === endpoints.length - 1) {
+      catalogLoaded = true
       const refreshed = await refreshEndpoints()
-      endpoints.push(
-        ...new Set(
-          [...refreshed, ...bundledCatalog.endpoints].filter((url) => url !== firstEndpoint),
-        ),
-      )
+      for (const candidate of [...refreshed, ...bundledCatalog.endpoints]) {
+        if (!endpoints.includes(candidate)) endpoints.push(candidate)
+      }
     }
   }
   throw lastError

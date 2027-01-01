@@ -501,6 +501,11 @@ func (s *session) applySite(ctx context.Context) error {
 		filled = append(filled, f.name)
 	}
 
+	if len(current.MetingAPIs) == 0 && len(site.MetingAPIs) > 0 {
+		current.MetingAPIs = append([]string(nil), site.MetingAPIs...)
+		filled = append(filled, "meting_apis")
+	}
+
 	// Switches fill only while the receiver still holds its default: a capsule
 	// can turn the footer entry on, never off.
 	if !current.ShowPrivacyFooter && site.ShowPrivacyFooter {

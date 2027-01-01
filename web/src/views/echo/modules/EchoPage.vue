@@ -2,9 +2,10 @@
 <!-- Copyright (C) 2025-2026 lin-snow -->
 <template>
   <div class="px-3 pb-4 py-2 mt-4 sm:mt-6 mb-10 mx-auto flex justify-center items-center">
-    <div class="w-full sm:max-w-lg mx-auto">
+    <div class="w-full sm:max-w-xl mx-auto">
       <div v-if="echo" class="w-full sm:mt-1 mx-auto">
         <TheEchoDetail :echo="echo" />
+        <TheRelatedEchos :echo="echo" />
         <TheEchoInteractions />
       </div>
       <div v-else class="w-full sm:mt-1">
@@ -19,6 +20,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import TheEchoDetail from '@/components/advanced/echo/cards/TheEchoDetail.vue'
 import TheEchoInteractions from '@/components/advanced/echo/cards/TheEchoInteractions.vue'
+import TheRelatedEchos from '@/components/advanced/echo/cards/TheRelatedEchos.vue'
 import TheLoadingIndicator from '@/components/common/TheLoadingIndicator.vue'
 import { clearSeoOverride, setSeoOverride } from '@/composables/useSeoOverride'
 import { DEFAULT_SEO_DESCRIPTION } from '@/composables/useSeoHead'

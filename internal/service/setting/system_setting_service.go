@@ -110,7 +110,13 @@ func (settingService *SettingService) UpdateSetting(
 		setting.ICPNumber = newSetting.ICPNumber
 		setting.FooterContent = newSetting.FooterContent
 		setting.FooterLink = urlUtil.TrimURL(newSetting.FooterLink)
-		setting.MetingAPI = urlUtil.TrimURL(newSetting.MetingAPI)
+		metingAPIs := sanitizeMetingAPIs(newSetting.MetingAPIs)
+		setting.MetingAPIs = metingAPIs
+		if len(metingAPIs) > 0 {
+			setting.MetingAPI = metingAPIs[0]
+		} else {
+			setting.MetingAPI = strings.TrimSpace(newSetting.MetingAPI)
+		}
 		setting.CustomCSS = newSetting.CustomCSS
 		setting.CustomJS = newSetting.CustomJS
 		setting.PrivacyPolicy = newSetting.PrivacyPolicy

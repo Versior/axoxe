@@ -74,10 +74,19 @@ func buildGormConfig(logLevel logger.LogLevel) *gorm.Config {
 	}
 }
 
-const sqliteConnParams = "_journal_mode=WAL&_busy_timeout=5000&_synchronous=NORMAL&_txlock=immediate"
+const sqliteConnParams = "_journal_mode=WAL&_busy_timeout=5000&_synchronous=NORMAL&_txlock=immediate&_foreign_keys=on"
 
 func openSQLite(dbPath string, logLevel logger.LogLevel) (*gorm.DB, error) {
-	return gorm.Open(sqlite.Open(dbPath+"?"+sqliteConnParams), buildGormConfig(logLevel))
+	conn, err := gorm.Open(sqlite.Open(dbPath+"?"+sqliteConnParams), buildGormConfig(logLevel))
+	if err != nil {
+		return nil, err
+	}
+	if sqlDB, err := conn.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(4)
+		sqlDB.SetMaxIdleConns(2)
+		sqlDB.SetConnMaxLifetime(time.Hour)
+	}
+	return conn, nil
 }
 
 // ensureDBDir creates the parent directory of the configured SQLite file.

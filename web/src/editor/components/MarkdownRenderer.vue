@@ -12,6 +12,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import router from '@/router'
 import { loadedMarkdown, preloadMarkdown } from '../core/loader'
 import type { MarkdownModule } from '../core/loader'
 import type { MarkdownLabels } from '../core/markdown'
@@ -29,6 +30,12 @@ const collapseLabel = computed(() => String(t('markdown.collapse')))
 const copyLabel = computed(() => String(t('markdown.copy')))
 const copiedLabel = computed(() => String(t('markdown.copied')))
 const taskCheckboxLabel = computed(() => String(t('markdown.taskCheckboxLabel')))
+const styleBubbleLabel = computed(() => String(t('markdown.styleBubble')))
+const styleThoughtLabel = computed(() => String(t('markdown.styleThought')))
+const styleQuoteLabel = computed(() => String(t('markdown.styleQuote')))
+const styleNoteLabel = computed(() => String(t('markdown.styleNote')))
+const styleSparkLabel = computed(() => String(t('markdown.styleSpark')))
+const echoRefFallbackLabel = computed(() => String(t('markdown.echoRefFallback')))
 const html = ref('')
 const rendererReady = ref(false)
 let markdownCore: MarkdownModule | null = loadedMarkdown()
@@ -41,6 +48,12 @@ const currentLabels = (): MarkdownLabels => ({
   copyLabel: copyLabel.value,
   copiedLabel: copiedLabel.value,
   taskCheckboxLabel: taskCheckboxLabel.value,
+  styleBubbleLabel: styleBubbleLabel.value,
+  styleThoughtLabel: styleThoughtLabel.value,
+  styleQuoteLabel: styleQuoteLabel.value,
+  styleNoteLabel: styleNoteLabel.value,
+  styleSparkLabel: styleSparkLabel.value,
+  echoRefFallbackLabel: echoRefFallbackLabel.value,
 })
 
 const renderContent = async () => {
@@ -77,6 +90,16 @@ function onRootClick(event: Event) {
   if (!rendererReady.value) return
   const target = event.target
   if (!(target instanceof HTMLElement)) return
+
+  const refLink = target.closest<HTMLAnchorElement>('a[data-echo-ref]')
+  if (refLink && rootRef.value?.contains(refLink)) {
+    const echoId = refLink.dataset.echoRef?.trim()
+    if (echoId) {
+      event.preventDefault()
+      void router.push({ name: 'echo', params: { echoId } })
+      return
+    }
+  }
 
   const toggleButton = target.closest<HTMLButtonElement>('.code-block-toggle')
   if (toggleButton && rootRef.value?.contains(toggleButton)) {
@@ -136,7 +159,18 @@ onBeforeUnmount(() => {
 })
 
 watch(
-  [() => props.content, expandLabel, collapseLabel, taskCheckboxLabel],
+  [
+    () => props.content,
+    expandLabel,
+    collapseLabel,
+    taskCheckboxLabel,
+    styleBubbleLabel,
+    styleThoughtLabel,
+    styleQuoteLabel,
+    styleNoteLabel,
+    styleSparkLabel,
+    echoRefFallbackLabel,
+  ],
   () => {
     void renderContent()
   },

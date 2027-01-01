@@ -4,22 +4,23 @@
 package model
 
 type SystemSettingDto struct {
-	SiteTitle             string `json:"site_title"`
-	ServerLogo            string `json:"server_logo"`
-	ServerLogoFileID      string `json:"server_logo_file_id"`
-	ServerName            string `json:"server_name"`
-	ServerURL             string `json:"server_url"`
-	AllowRegister         bool   `json:"allow_register"`
-	DefaultLocale         string `json:"default_locale"`
-	ICPNumber             string `json:"ICP_number"`
-	FooterContent         string `json:"footer_content"`
-	FooterLink            string `json:"footer_link"`
-	MetingAPI             string `json:"meting_api"`
-	CustomCSS             string `json:"custom_css"`
-	CustomJS              string `json:"custom_js"`
-	PrivacyPolicy         string `json:"privacy_policy"`
-	ShowPrivacyFooter     bool   `json:"show_privacy_footer"`
-	DisableAgentDiscovery bool   `json:"disable_agent_discovery"`
+	SiteTitle             string   `json:"site_title"`
+	ServerLogo            string   `json:"server_logo"`
+	ServerLogoFileID      string   `json:"server_logo_file_id"`
+	ServerName            string   `json:"server_name"`
+	ServerURL             string   `json:"server_url"`
+	AllowRegister         bool     `json:"allow_register"`
+	DefaultLocale         string   `json:"default_locale"`
+	ICPNumber             string   `json:"ICP_number"`
+	FooterContent         string   `json:"footer_content"`
+	FooterLink            string   `json:"footer_link"`
+	MetingAPI             string   `json:"meting_api"`
+	MetingAPIs            []string `json:"meting_apis,omitempty"`
+	CustomCSS             string   `json:"custom_css"`
+	CustomJS              string   `json:"custom_js"`
+	PrivacyPolicy         string   `json:"privacy_policy"`
+	ShowPrivacyFooter     bool     `json:"show_privacy_footer"`
+	DisableAgentDiscovery bool     `json:"disable_agent_discovery"`
 }
 
 type S3SettingDto struct {
@@ -100,4 +101,27 @@ type AgentSettingDto struct {
 	Multimodal    bool     `json:"multimodal"`
 	ContextWindow int      `json:"context_window"`
 	Temperature   *float64 `json:"temperature,omitempty" nullable:"true" minimum:"0" maximum:"2" doc:"采样温度；留空则不发送，使用模型默认值。是否支持以模型官方文档为准"`
+}
+
+type TestMetingEndpointsDto struct {
+	Endpoints []string `json:"endpoints" required:"true" doc:"待检测的 Meting 音乐解析接口地址列表"`
+}
+
+type MetingPlatformProbeResult struct {
+	OK        bool   `json:"ok"`
+	LatencyMs int64  `json:"latency_ms"`
+	TrackName string `json:"track_name,omitempty"`
+	Error     string `json:"error,omitempty"`
+}
+
+type MetingEndpointProbeResult struct {
+	Endpoint  string                    `json:"endpoint"`
+	OK        bool                      `json:"ok"`
+	LatencyMs int64                     `json:"latency_ms"`
+	Netease   MetingPlatformProbeResult `json:"netease"`
+	Tencent   MetingPlatformProbeResult `json:"tencent"`
+}
+
+type TestMetingEndpointsResult struct {
+	Results []MetingEndpointProbeResult `json:"results"`
 }

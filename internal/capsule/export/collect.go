@@ -184,6 +184,7 @@ func collectSite(ctx context.Context, deps Deps, data *dataset) error {
 		FooterContent: system.FooterContent,
 		FooterLink:    system.FooterLink,
 		MetingAPI:     system.MetingAPI,
+		MetingAPIs:    append([]string(nil), system.MetingAPIs...),
 		CustomCSS:     system.CustomCSS,
 		CustomJS:      system.CustomJS,
 

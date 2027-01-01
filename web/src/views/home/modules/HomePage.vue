@@ -32,6 +32,19 @@
             <template v-else-if="activeTab === 'home'">
               <HomeBanner :class="{ 'home-banner--mobile-hidden': shouldHideBannerOnMobile }" />
 
+              <button
+                v-if="isLogin && !echoStore.hasActiveQuery"
+                type="button"
+                class="home-quick-capture"
+                @click="openQuickCompose"
+              >
+                <span class="home-quick-capture__prompt">
+                  <span class="home-quick-capture__dot" aria-hidden="true"></span>
+                  <span>{{ t('homeTop.quickCapturePlaceholder') }}</span>
+                </span>
+                <kbd class="home-quick-capture__kbd">N</kbd>
+              </button>
+
               <TheEchos compact :scroll-target="mainColumn" />
             </template>
 
@@ -80,8 +93,9 @@ import TheCommandPalette from './TheCommandPalette.vue'
 import TheChatLauncher from './TheChatLauncher.vue'
 import { defineAsyncComponent, onMounted, ref, onBeforeUnmount, computed, watch } from 'vue'
 import { useEchoStore, useUserStore, useSettingStore, useConnectStore } from '@/stores'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
+import { useI18n } from 'vue-i18n'
 import {
   TheCommentWidget,
   TheConnectWidget,
@@ -90,6 +104,8 @@ import {
 } from '@/components/advanced/widget'
 
 const route = useRoute()
+const router = useRouter()
+const { t } = useI18n()
 const TheEditor = defineAsyncComponent(() => import('./TheEditor.vue'))
 const TheTagsManager = defineAsyncComponent(() => import('./TheEditor/TheTagsManager.vue'))
 const HubPage = defineAsyncComponent(() => import('@/views/hub/modules/HubPage.vue'))
@@ -131,6 +147,18 @@ const chatAvailable = computed(
   () => isLogin.value && userStore.user?.is_admin === true && AgentSetting.value.enable,
 )
 
+const openQuickCompose = () => {
+  if (!isLogin.value) return
+  void router.push({ name: 'home', query: { ...route.query, tab: 'publish' } })
+}
+
+const isEditableTarget = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const tag = target.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+}
+
 const handleGlobalKeydown = (event: KeyboardEvent) => {
   const withModifier = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey
   const isSearchShortcut = withModifier && event.key === 'k'
@@ -148,6 +176,23 @@ const handleGlobalKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
     if (paletteOpen.value) paletteOpen.value = false
     if (chatLauncherOpen.value) chatLauncherOpen.value = false
+    return
+  }
+  if (
+    isLogin.value &&
+    !paletteOpen.value &&
+    !chatLauncherOpen.value &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !event.isComposing &&
+    event.key.toLowerCase() === 'n' &&
+    activeTab.value !== 'publish' &&
+    !isEditableTarget(event.target)
+  ) {
+    event.preventDefault()
+    openQuickCompose()
   }
 }
 
@@ -181,7 +226,7 @@ onBeforeUnmount(() => {
 .home-page {
   --home-canvas: var(--color-bg-canvas, #f5f3ef);
   --home-accent: #e07020;
-  --home-main-max: 28rem;
+  --home-main-max: 34rem;
 
   min-height: 100dvh;
   background: var(--home-canvas);
@@ -196,7 +241,7 @@ onBeforeUnmount(() => {
 }
 
 .home-shell {
-  max-width: 50rem;
+  max-width: 56rem;
   margin: 1rem auto 2.5rem;
   padding: 0 0.75rem;
 }
@@ -313,6 +358,62 @@ onBeforeUnmount(() => {
 
 .home-content-block {
   width: 100%;
+}
+
+.home-quick-capture {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.65rem;
+  border: 1px dashed var(--color-border-strong);
+  background: color-mix(in srgb, var(--color-bg-surface) 80%, transparent);
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.home-quick-capture:hover {
+  color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--color-accent, #e07020) 50%, var(--color-border-strong));
+  background: var(--color-bg-surface);
+}
+
+.home-quick-capture__prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.home-quick-capture__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--color-accent, #e07020);
+  opacity: 0.8;
+}
+
+.home-quick-capture__kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  border-radius: 5px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-muted);
+  font-family: var(--font-family-mono, monospace);
+  font-size: 0.68rem;
+  color: var(--color-text-secondary);
 }
 
 .home-content-block--publish {

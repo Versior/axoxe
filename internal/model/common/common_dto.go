@@ -12,8 +12,9 @@ type PageQueryDto struct {
 type EchoQueryDto struct {
 	Page      int      `json:"page"      doc:"Page number, 1-based (default 1); ignored when cursor is set"`
 	PageSize  int      `json:"pageSize"  doc:"Items per page, 1-100 (default 10); also the cursor page size"`
-	Search    string   `json:"search"    doc:"Substring match on Echo content"`
-	TagIDs    []string `json:"tagIds"    doc:"Tag IDs to match; an Echo qualifies if it carries any listed tag"`
+	Search    string   `json:"search"    doc:"Substring match on Echo content and tag names"`
+	TagIDs    []string `json:"tagIds"    doc:"Tag IDs to match; controlled by tagMatch (default any)"`
+	TagMatch  string   `json:"tagMatch,omitempty" doc:"Tag matching mode: any (OR, default) or all (AND)" enum:"any,all"`
 	SortBy    string   `json:"sortBy"    doc:"Sort field (default created_at); cursor pagination requires created_at" enum:"created_at,reactions"`
 	SortOrder string   `json:"sortOrder" doc:"Sort direction (default desc)"                enum:"asc,desc"`
 	DateFrom  int64    `json:"dateFrom"  doc:"Only Echoes created at or after this Unix time (seconds)"`

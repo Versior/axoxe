@@ -61,6 +61,14 @@ func registerSetting(api *apiRegistry, h *handler.Bundle, revoker authService.To
 		Tags:        []string{"Setting"},
 	}, h.SettingHandler.UpdateSettings)
 
+	api.route(site, huma.Operation{
+		OperationID: "meting-settings-test",
+		Method:      http.MethodPost,
+		Path:        "/settings/meting/test",
+		Summary:     "检测音乐解析接口可用性",
+		Tags:        []string{"Setting"},
+	}, h.SettingHandler.TestMetingEndpoints)
+
 	api.route(storage, huma.Operation{
 		OperationID: "s3-get",
 		Method:      http.MethodGet,

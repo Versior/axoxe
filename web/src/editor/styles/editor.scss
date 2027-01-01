@@ -132,6 +132,10 @@ body.md-editor-full-open {
 }
 
 .markdown-editor .toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
   border: 1px solid var(--md-editor-border-color);
   border-radius: var(--radius-xs);
   padding: 0.22rem 0.5rem;
@@ -142,6 +146,179 @@ body.md-editor-full-open {
   background-color: var(--md-editor-toolbar-btn-bg);
   transition: all 0.2s ease;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.markdown-editor .toolbar-sep {
+  width: 1px;
+  height: 1rem;
+  background: var(--md-editor-divider-color);
+  flex-shrink: 0;
+}
+
+.markdown-editor .toolbar-btn--style {
+  padding: 0.22rem 0.52rem;
+}
+
+.markdown-editor .compact-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.5rem;
+  padding: 0.35rem 0.45rem 0.45rem;
+  border-bottom: 1px dashed var(--color-border-subtle);
+}
+
+.markdown-editor .compact-toolbar__styles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.markdown-editor .compact-toolbar__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: auto;
+}
+
+.markdown-editor .style-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-muted) 65%, transparent);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.08s ease;
+}
+
+.markdown-editor .style-pill:hover {
+  color: var(--color-accent, #e07020);
+  border-color: color-mix(in srgb, var(--color-accent, #e07020) 40%, var(--color-border-subtle));
+  background: color-mix(in srgb, var(--color-accent, #e07020) 8%, var(--color-bg-surface));
+}
+
+.markdown-editor .style-pill:active {
+  transform: scale(0.97);
+}
+
+.markdown-editor .style-pill__icon {
+  font-size: 0.76rem;
+  line-height: 1;
+}
+
+.markdown-editor .compact-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.55rem;
+  padding: 0 0.32rem;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.73rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.markdown-editor .compact-tool-btn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-muted);
+  border-color: var(--color-border-subtle);
+}
+
+.markdown-editor .compact-tool-btn--full {
+  margin-left: 0.15rem;
+}
+
+.markdown-editor .editor-content {
+  position: relative;
+  min-height: 10.5rem;
+  height: 100%;
+}
+
+.markdown-editor .hashtag-suggest {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.35rem;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.35rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.5rem;
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.markdown-editor .hashtag-suggest__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--color-bg-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.markdown-editor .hashtag-suggest__item.is-active,
+.markdown-editor .hashtag-suggest__item:hover {
+  color: var(--color-accent, #e07020);
+  background: color-mix(in srgb, var(--color-accent, #e07020) 12%, var(--color-bg-surface));
+  border-color: color-mix(in srgb, var(--color-accent, #e07020) 35%, transparent);
+}
+
+.markdown-editor .hashtag-suggest__hash {
+  opacity: 0.6;
+}
+
+.markdown-editor .editor-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.2rem 0.55rem 0.35rem;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.markdown-editor .editor-status-bar__hint kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.3rem;
+  margin-right: 0.2rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 4px;
+  font-family: var(--font-family-mono, monospace);
+  font-size: 0.65rem;
+  background: var(--color-bg-muted);
+  color: var(--color-text-secondary);
 }
 
 .markdown-editor .toolbar-btn:hover {
@@ -192,6 +369,13 @@ body.md-editor-full-open {
 .markdown-editor:not(.is-full) .editor-input {
   min-height: 11rem;
   padding: 0.9rem 3rem 0.9rem 0.9rem;
+}
+
+.markdown-editor:not(.is-full) .editor-input.editor-input--with-toolbar {
+  min-height: 7.5rem;
+  padding: 0.75rem 0.65rem 0.55rem;
+  resize: none;
+  overflow-y: auto;
 }
 
 .markdown-editor.is-full .editor-input {

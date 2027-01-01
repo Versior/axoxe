@@ -32,7 +32,7 @@
           v-if="open"
           ref="panelEl"
           :style="panelStyle"
-          class="fixed z-5000 w-36 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-md)] p-1"
+          class="fixed z-5000 w-44 rounded-[var(--radius-md)] bg-[var(--color-bg-muted)] ring-1 ring-[var(--color-border-subtle)] shadow-[var(--shadow-md)] p-1"
           role="menu"
         >
           <div
@@ -45,6 +45,25 @@
             </span>
           </div>
 
+          <button type="button" class="menu-row" role="menuitem" @click="onQuoteContinue">
+            <span
+              class="w-3.5 h-3.5 shrink-0 inline-flex items-center justify-center text-xs"
+              aria-hidden="true"
+              >↗</span
+            >
+            <span>{{ t('echoCard.quoteContinue') }}</span>
+          </button>
+          <button type="button" class="menu-row" role="menuitem" @click="onCopyMarkdown">
+            <span
+              class="w-3.5 h-3.5 shrink-0 inline-flex items-center justify-center text-xs"
+              aria-hidden="true"
+              >⧉</span
+            >
+            <span>{{ t('echoCard.copyMarkdown') }}</span>
+          </button>
+
+          <div class="my-1 border-t border-[var(--color-border-subtle)]"></div>
+
           <div
             v-if="!canManage"
             class="px-2 pb-1.5 text-[10px] leading-snug text-[var(--color-text-muted)]"
@@ -52,6 +71,17 @@
             {{ t('echoCard.manageOwnOnlyHint') }}
           </div>
 
+          <button
+            type="button"
+            class="menu-row"
+            role="menuitem"
+            :disabled="!canManage || togglingPrivacy"
+            :class="{ 'menu-row--disabled': !canManage || togglingPrivacy }"
+            @click="onTogglePrivacy"
+          >
+            <Lock class="w-3.5 h-3.5 shrink-0" />
+            <span>{{ echo.private ? t('echoCard.makePublic') : t('echoCard.makePrivate') }}</span>
+          </button>
           <button
             type="button"
             class="menu-row"
@@ -96,7 +126,7 @@ import EditEcho from '@/components/icons/editecho.vue'
 import Lock from '@/components/icons/lock.vue'
 import More from '@/components/icons/more.vue'
 import Roll from '@/components/icons/roll.vue'
-import { fetchDeleteEcho } from '@/service/api'
+import { fetchDeleteEcho, fetchUpdateEcho } from '@/service/api'
 import { useEchoStore, useEditorStore, useUserStore } from '@/stores'
 import { useBaseDialog } from '@/composables/useBaseDialog'
 import { theToast } from '@/utils/toast'
@@ -132,15 +162,16 @@ const canManage = computed(() => {
   return me.is_admin === true || (props.echo.user_id !== '' && me.id === props.echo.user_id)
 })
 
-const PANEL_WIDTH = 144
+const PANEL_WIDTH = 176
 const PANEL_GAP = 8
 const VIEWPORT_INSET = 8
+const togglingPrivacy = ref(false)
 
 // The panel has not mounted yet when the first style is written; a per-shape
 // estimate keeps the opening frame in the right place, then the measured height
 // refines it (and decides the flip).
 const estimatedPanelHeight = () => {
-  const base = props.echo.private ? 92 : 68
+  const base = props.echo.private ? 184 : 160
   return canManage.value ? base : base + 26
 }
 
@@ -292,6 +323,65 @@ const onUpdate = () => {
       void startUpdate(props.echo)
     },
   })
+}
+
+const onQuoteContinue = () => {
+  close()
+  editorStore.quoteEcho(props.echo)
+  void router.push({
+    name: 'home',
+    query: { ...router.currentRoute.value.query, tab: 'publish' },
+  })
+}
+
+const onCopyMarkdown = async () => {
+  close()
+  const text = props.echo.content || ''
+  if (!navigator.clipboard?.writeText) {
+    theToast.error(String(t('echoCard.copyMarkdownFailed')))
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(text)
+    theToast.success(String(t('echoCard.copyMarkdownSuccess')))
+  } catch {
+    theToast.error(String(t('echoCard.copyMarkdownFailed')))
+  }
+}
+
+const onTogglePrivacy = async () => {
+  if (!canManage.value || togglingPrivacy.value) return
+  close()
+  togglingPrivacy.value = true
+  try {
+    const nextPrivate = !props.echo.private
+    const payload: App.Api.AXOXE.EchoToUpdate = {
+      id: props.echo.id,
+      content: props.echo.content,
+      username: props.echo.username,
+      user_id: props.echo.user_id,
+      private: nextPrivate,
+      layout: props.echo.layout || 'waterfall',
+      extension: props.echo.extension ?? null,
+      created_at: props.echo.created_at,
+      echo_files: (props.echo.echo_files ?? [])
+        .filter((ef) => ef.file_id || ef.file?.id)
+        .map((ef, idx) => ({
+          file_id: String(ef.file_id || ef.file?.id),
+          sort_order: ef.sort_order ?? idx,
+        })),
+      tags: (props.echo.tags ?? []).map((tag) => ({ name: tag.name })),
+    }
+    const res = await fetchUpdateEcho(payload)
+    if (res.code === 1) {
+      echoStore.replaceEcho(res.data ?? { ...props.echo, private: nextPrivate })
+      theToast.success(
+        String(nextPrivate ? t('echoCard.switchedToPrivate') : t('echoCard.switchedToPublic')),
+      )
+    }
+  } finally {
+    togglingPrivacy.value = false
+  }
 }
 
 const onDelete = () => {

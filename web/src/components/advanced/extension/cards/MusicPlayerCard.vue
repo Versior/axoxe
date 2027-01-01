@@ -145,11 +145,51 @@
     </div>
   </ExtensionCardShell>
 
+  <ExtensionCardShell
+    v-else-if="useNeteaseEmbed && neteaseEmbedSrc"
+    size="wide"
+    padding="compact"
+    :header-label="t('extensionCard.music')"
+  >
+    <template #header-icon><Music /></template>
+    <div class="music-player-wrap netease-embed-wrap">
+      <iframe
+        frameborder="0"
+        marginwidth="0"
+        marginheight="0"
+        width="100%"
+        height="86"
+        class="netease-embed-frame"
+        sandbox="allow-forms allow-popups allow-same-origin allow-scripts"
+        :src="neteaseEmbedSrc"
+      ></iframe>
+    </div>
+  </ExtensionCardShell>
+
   <div v-else class="extension-card-invalid">
     <Music class="invalid-icon" />
     <div class="invalid-copy">
       <p class="invalid-title">{{ t('extensionCard.musicUnavailable') }}</p>
       <p class="invalid-subtitle">{{ t('extensionCard.musicUnavailableHint') }}</p>
+    </div>
+    <div v-if="safeExternalMusicURL || neteaseEmbedSrc" class="invalid-actions">
+      <button
+        v-if="neteaseEmbedSrc"
+        type="button"
+        class="invalid-action-btn"
+        @click="useNeteaseEmbed = true"
+      >
+        {{ t('extensionCard.musicTryOfficialPlayer') }}
+      </button>
+      <a
+        v-if="safeExternalMusicURL"
+        class="invalid-action-btn"
+        :href="safeExternalMusicURL"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {{ t('extensionCard.musicOpenOriginal') }}
+      </a>
     </div>
   </div>
 </template>
@@ -165,7 +205,7 @@ import TheLoadingIndicator from '@/components/common/TheLoadingIndicator.vue'
 import { ExtensionType, MusicProvider } from '@/enums/enums'
 import { useSettingStore } from '@/stores'
 import { parseMusicURL } from '@/utils/other'
-import { loadMetingTrack } from '@/utils/meting'
+import { loadMetingTrack, resolveConfiguredMetingEndpoints } from '@/utils/meting'
 import { parseLyrics, type LyricLine, type MusicTrack } from '@/utils/musicPlayer'
 import ExtensionCardShell from '../shared/ExtensionCardShell.vue'
 import ExtensionCardSkeleton from '../shared/ExtensionCardSkeleton.vue'
@@ -202,6 +242,7 @@ const isPlaying = ref(false)
 const isHovered = ref(false)
 const showTrackInfo = ref(true)
 const loadFailed = ref(false)
+const useNeteaseEmbed = ref(false)
 const isAppleReady = ref(false)
 let requestController: AbortController | null = null
 let lyricController: AbortController | null = null
@@ -216,7 +257,33 @@ const musicURL = computed(() => {
 
 const musicInfo = computed(() => parseMusicURL(musicURL.value))
 
-const metingAPI = computed(() => SystemSetting.value?.meting_api?.trim() ?? '')
+const safeExternalMusicURL = computed(() => {
+  const raw = musicURL.value.trim()
+  if (!raw) return ''
+  try {
+    const parsed = new URL(raw)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : ''
+  } catch {
+    return ''
+  }
+})
+
+const neteaseEmbedSrc = computed(() => {
+  const info = musicInfo.value
+  if (!info || info.server !== MusicProvider.NETEASE || info.type !== 'song' || !info.id) {
+    return ''
+  }
+  return `https://music.163.com/outchain/player?type=2&id=${encodeURIComponent(info.id)}&auto=0&height=66`
+})
+
+const metingAPIs = computed<string | string[]>(() => {
+  const list = resolveConfiguredMetingEndpoints(SystemSetting.value)
+  if (list.length > 1) return list
+  return list[0] ?? ''
+})
+const metingAPIKey = computed(() =>
+  Array.isArray(metingAPIs.value) ? metingAPIs.value.join('|') : metingAPIs.value,
+)
 
 const currentLyric = computed(() => {
   for (let index = lyrics.value.length - 1; index >= 0; index -= 1) {
@@ -254,6 +321,7 @@ async function loadTrack() {
   currentTime.value = 0
   duration.value = 0
   loadFailed.value = false
+  useNeteaseEmbed.value = false
   isAppleReady.value = false
 
   const info = musicInfo.value
@@ -264,7 +332,7 @@ async function loadTrack() {
   try {
     const resolved = await loadMetingTrack(
       info,
-      metingAPI.value,
+      metingAPIs.value,
       controller.signal,
       failedEndpoints,
     )
@@ -481,7 +549,7 @@ function handleOtherPlayer(event: Event) {
 }
 
 watch(
-  [musicInfo, metingAPI, settingsLoading],
+  [musicInfo, metingAPIKey, settingsLoading],
   () => {
     failedEndpoints.clear()
     void loadTrack()
@@ -799,6 +867,49 @@ onBeforeUnmount(() => {
   margin: 0.12rem 0 0;
   font-size: 0.74rem;
   line-height: 1.35;
+}
+
+.invalid-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.invalid-action-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.4rem;
+  background: var(--color-bg-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.invalid-action-btn:hover {
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border-subtle));
+  background: var(--color-accent-soft);
+}
+
+.netease-embed-wrap {
+  min-height: 86px;
+}
+
+.netease-embed-frame {
+  display: block;
+  width: 100%;
+  min-height: 86px;
+  border-radius: calc(var(--radius-md) - 0.15rem);
 }
 
 .display-swap-enter-active,

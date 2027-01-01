@@ -54,6 +54,7 @@ export const useEchoStore = defineStore('echoStore', () => {
   const isDateRangeActive = computed(() => dateFrom.value !== null || dateTo.value !== null)
 
   const selectedTagIds = ref<string[]>([])
+  const tagMatch = ref<'any' | 'all'>('any')
   const isTagSelectionActive = computed(() => selectedTagIds.value.length > 0)
 
   const visibilityFilter = ref<App.Api.AXOXE.EchoVisibilityFilter>('all')
@@ -124,6 +125,9 @@ export const useEchoStore = defineStore('echoStore', () => {
     selectedTagIds.value.forEach((id) => tagIds.add(id))
     if (tagIds.size > 0) {
       params.tagIds = Array.from(tagIds)
+      if (tagIds.size > 1 && tagMatch.value === 'all') {
+        params.tagMatch = 'all'
+      }
     }
     if (dateFrom.value !== null) {
       params.dateFrom = dateFrom.value
@@ -150,6 +154,7 @@ export const useEchoStore = defineStore('echoStore', () => {
     return JSON.stringify([
       params.search ?? '',
       [...(params.tagIds ?? [])].sort(),
+      params.tagMatch ?? 'any',
       params.dateFrom ?? null,
       params.dateTo ?? null,
       visibilityFilter.value,
@@ -168,6 +173,11 @@ export const useEchoStore = defineStore('echoStore', () => {
 
   const resetSelectedTags = () => {
     selectedTagIds.value = []
+    tagMatch.value = 'any'
+  }
+
+  const resetTagMatch = () => {
+    tagMatch.value = 'any'
   }
 
   const resetVisibilityFilter = () => {
@@ -526,6 +536,7 @@ export const useEchoStore = defineStore('echoStore', () => {
     isDateRangeActive,
 
     selectedTagIds,
+    tagMatch,
     isTagSelectionActive,
 
     visibilityFilter,
@@ -545,6 +556,7 @@ export const useEchoStore = defineStore('echoStore', () => {
     clearEchos,
     resetDateRange,
     resetSelectedTags,
+    resetTagMatch,
     resetVisibilityFilter,
     resetMineFilter,
     removeSelectedTag,

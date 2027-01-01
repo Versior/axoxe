@@ -85,6 +85,14 @@ export async function fetchGetEchoById(echoId: string) {
   })
 }
 
+export async function fetchGetRelatedEchos(echoId: string, limit = 6) {
+  return request<App.Api.AXOXE.RelatedEchosResult>({
+    url: `/echo/${echoId}/related?limit=${limit}`,
+    method: 'GET',
+    silentError: true,
+  })
+}
+
 export function fetchGetHeatMap() {
   return request<App.Api.AXOXE.HeatMap>({
     url: `/heatmap`,

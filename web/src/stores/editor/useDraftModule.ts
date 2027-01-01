@@ -4,8 +4,6 @@
 import { ref, watch, type Ref } from 'vue'
 import { ImageLayout } from '@/enums/enums'
 import { localStg } from '@/utils/storage'
-import { theToast } from '@/utils/toast'
-import { useBaseDialog } from '@/composables/useBaseDialog'
 import type {
   EditorDraft,
   ExtensionToAdd,
@@ -49,12 +47,11 @@ export function useDraftModule(deps: DraftModuleDeps) {
     tagToAdd,
     isUpdateMode,
     resetAttachments,
-    t,
   } = deps
 
-  const { openConfirm } = useBaseDialog()
-
   const isRestoringDraft = ref<boolean>(false)
+  const draftRestored = ref<boolean>(false)
+  const lastSavedAt = ref<number | null>(null)
   const hasBoundDraftFlushListeners = ref<boolean>(false)
   let draftTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -65,6 +62,12 @@ export function useDraftModule(deps: DraftModuleDeps) {
 
   const clearLocalDraft = () => {
     localStg.removeItem(draftStorageKey())
+    draftRestored.value = false
+    lastSavedAt.value = null
+  }
+
+  const dismissDraftRestored = () => {
+    draftRestored.value = false
   }
 
   const hasDraftContent = () => {
@@ -144,6 +147,7 @@ export function useDraftModule(deps: DraftModuleDeps) {
       tagToAdd: Array.isArray(tagToAdd.value) ? [...tagToAdd.value] : [],
     }
     localStg.setItem(draftStorageKey(), draft)
+    lastSavedAt.value = draft.savedAt
   }
 
   const scheduleSaveDraft = () => {
@@ -158,6 +162,7 @@ export function useDraftModule(deps: DraftModuleDeps) {
   }
 
   const restoreDraftIfNeeded = () => {
+    if (isUpdateMode.value) return
     const draft = localStg.getItem<EditorDraft>(draftStorageKey())
     if (!draft) return
     if (typeof draft.savedAt !== 'number' || Date.now() - draft.savedAt > EDITOR_DRAFT_TTL_MS) {
@@ -165,55 +170,45 @@ export function useDraftModule(deps: DraftModuleDeps) {
       return
     }
 
-    openConfirm({
-      title: t('editor.restoreDraftTitle'),
-      description: t('editor.restoreDraftDesc'),
-      onConfirm: () => {
-        isRestoringDraft.value = true
-        try {
-          echoToAdd.value = {
-            content: draft.echoToAdd?.content || '',
-            private: !!draft.echoToAdd?.private,
-            layout: draft.echoToAdd?.layout || ImageLayout.WATERFALL,
-          }
-          resetAttachments(draft.filesToAdd || [])
-          websiteToAdd.value = {
-            title: draft.websiteToAdd?.title || '',
-            site: draft.websiteToAdd?.site || '',
-          }
-          videoURL.value = draft.videoURL || ''
-          musicURL.value = draft.musicURL || ''
-          githubRepo.value = draft.githubRepo || ''
-          extensionToAdd.value = {
-            extension: draft.extensionToAdd?.extension || '',
-            extension_type: draft.extensionToAdd?.extension_type || '',
-          }
-          locationToAdd.value = {
-            latitude:
-              typeof draft.locationToAdd?.latitude === 'number'
-                ? draft.locationToAdd.latitude
-                : null,
-            longitude:
-              typeof draft.locationToAdd?.longitude === 'number'
-                ? draft.locationToAdd.longitude
-                : null,
-            placeholder: draft.locationToAdd?.placeholder || '',
-          }
-          tweetToAdd.value = {
-            url: draft.tweetToAdd?.url || '',
-            username: draft.tweetToAdd?.username || '',
-            statusId: draft.tweetToAdd?.statusId || '',
-          }
-          tagToAdd.value = Array.isArray(draft.tagToAdd) ? [...draft.tagToAdd] : []
-          theToast.info(t('editor.restoreDraftRecovered'))
-        } finally {
-          isRestoringDraft.value = false
-        }
-      },
-      onCancel: () => {
-        clearLocalDraft()
-      },
-    })
+    // Silently hydrate local draft without blocking flow; the editor surfaces a
+    // subtle non-blocking banner with a one-click clear button.
+    isRestoringDraft.value = true
+    try {
+      echoToAdd.value = {
+        content: draft.echoToAdd?.content || '',
+        private: !!draft.echoToAdd?.private,
+        layout: draft.echoToAdd?.layout || ImageLayout.WATERFALL,
+      }
+      resetAttachments(draft.filesToAdd || [])
+      websiteToAdd.value = {
+        title: draft.websiteToAdd?.title || '',
+        site: draft.websiteToAdd?.site || '',
+      }
+      videoURL.value = draft.videoURL || ''
+      musicURL.value = draft.musicURL || ''
+      githubRepo.value = draft.githubRepo || ''
+      extensionToAdd.value = {
+        extension: draft.extensionToAdd?.extension || '',
+        extension_type: draft.extensionToAdd?.extension_type || '',
+      }
+      locationToAdd.value = {
+        latitude:
+          typeof draft.locationToAdd?.latitude === 'number' ? draft.locationToAdd.latitude : null,
+        longitude:
+          typeof draft.locationToAdd?.longitude === 'number' ? draft.locationToAdd.longitude : null,
+        placeholder: draft.locationToAdd?.placeholder || '',
+      }
+      tweetToAdd.value = {
+        url: draft.tweetToAdd?.url || '',
+        username: draft.tweetToAdd?.username || '',
+        statusId: draft.tweetToAdd?.statusId || '',
+      }
+      tagToAdd.value = Array.isArray(draft.tagToAdd) ? [...draft.tagToAdd] : []
+      lastSavedAt.value = draft.savedAt
+      draftRestored.value = true
+    } finally {
+      isRestoringDraft.value = false
+    }
   }
 
   const initDraftWatchers = () => {
@@ -247,9 +242,24 @@ export function useDraftModule(deps: DraftModuleDeps) {
     }
   }
 
+  const disposeDraftLifecycle = () => {
+    if (draftTimer) {
+      clearTimeout(draftTimer)
+      draftTimer = null
+    }
+    if (hasBoundDraftFlushListeners.value) {
+      window.removeEventListener('pagehide', flushDraftOnPageLeave)
+      window.removeEventListener('beforeunload', flushDraftOnPageLeave)
+      hasBoundDraftFlushListeners.value = false
+    }
+  }
+
   return {
     isRestoringDraft,
+    draftRestored,
+    lastSavedAt,
     clearLocalDraft,
+    dismissDraftRestored,
     hasDraftContent,
     saveDraftNow,
     scheduleSaveDraft,
@@ -257,5 +267,6 @@ export function useDraftModule(deps: DraftModuleDeps) {
     restoreDraftIfNeeded,
     initDraftWatchers,
     initDraftLifecycle,
+    disposeDraftLifecycle,
   }
 }

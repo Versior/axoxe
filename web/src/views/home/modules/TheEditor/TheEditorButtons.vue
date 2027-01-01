@@ -29,7 +29,27 @@
             leave-to-class="opacity-0 -translate-y-1"
           >
             <PopoverPanel class="editor-actions__tag-panel">
-              <div v-if="tagOptions.length === 0" class="editor-actions__tag-empty">
+              <div class="editor-actions__tag-create">
+                <input
+                  v-model="newTagInput"
+                  type="text"
+                  class="editor-actions__tag-input"
+                  :placeholder="t('editor.tagQuickCreatePlaceholder')"
+                  @keydown.enter.prevent="handleQuickCreateTag"
+                />
+                <button
+                  v-if="newTagInput.trim().length > 0"
+                  type="button"
+                  class="editor-actions__tag-add-btn"
+                  @click="handleQuickCreateTag"
+                >
+                  {{ t('editor.tagQuickCreateAdd') }}
+                </button>
+              </div>
+              <div
+                v-if="filteredTagOptions.length === 0 && !newTagInput.trim()"
+                class="editor-actions__tag-empty"
+              >
                 <p class="editor-actions__tag-empty-text">{{ t('editor.tagPickerEmpty') }}</p>
                 <button
                   type="button"
@@ -41,7 +61,7 @@
               </div>
               <div v-else class="editor-actions__tag-chip-list">
                 <button
-                  v-for="name in tagOptions"
+                  v-for="name in filteredTagOptions"
                   :key="name"
                   type="button"
                   class="editor-actions__tag-chip"
@@ -93,16 +113,32 @@
         v-if="currentMode !== Mode.Panel && currentMode !== Mode.TagManage"
         class="editor-actions__publish"
       >
-        <PopoverButton
-          :aria-label="publishTriggerTooltip"
-          :disabled="isSubmitting"
-          :class="[
-            'editor-actions__publish-trigger',
-            isSubmitting ? 'cursor-not-allowed opacity-70' : '',
-          ]"
-        >
-          <span>{{ publishTriggerTooltip }}</span>
-        </PopoverButton>
+        <div class="editor-actions__publish-group">
+          <button
+            type="button"
+            :aria-label="publishTriggerTooltip"
+            :disabled="isSubmitting"
+            :class="[
+              'editor-actions__publish-main',
+              isSubmitting ? 'cursor-not-allowed opacity-70' : '',
+            ]"
+            @click="handleDirectPublish"
+          >
+            <Private v-if="activePrivacy" class="w-3.5 h-3.5" />
+            <Public v-else class="w-3.5 h-3.5" />
+            <span>{{ publishTriggerTooltip }}</span>
+          </button>
+          <PopoverButton
+            :aria-label="t('editor.switchPublishVisibility')"
+            :disabled="isSubmitting"
+            :class="[
+              'editor-actions__publish-caret',
+              isSubmitting ? 'cursor-not-allowed opacity-70' : '',
+            ]"
+          >
+            <span aria-hidden="true">▾</span>
+          </PopoverButton>
+        </div>
 
         <transition
           enter-active-class="transition duration-150 ease-out"
@@ -116,6 +152,7 @@
             <button
               type="button"
               class="editor-actions__publish-option"
+              :class="{ 'is-selected': !activePrivacy }"
               @click="handlePublishWithPrivacy(false, close)"
             >
               <Public class="editor-actions__publish-option-icon" />
@@ -124,6 +161,7 @@
             <button
               type="button"
               class="editor-actions__publish-option"
+              :class="{ 'is-selected': activePrivacy }"
               @click="handlePublishWithPrivacy(true, close)"
             >
               <Private class="editor-actions__publish-option-icon" />
@@ -157,7 +195,7 @@ import { Mode, ExtensionType } from '@/enums/enums'
 import { storeToRefs } from 'pinia'
 import { useEditorStore, useEchoStore } from '@/stores'
 import { theToast } from '@/utils/toast'
-import { computed, onMounted, type Component } from 'vue'
+import { computed, onMounted, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const editorStore = useEditorStore()
@@ -171,10 +209,12 @@ const {
   hasExtension,
   extensionToAdd,
   isSubmitting,
+  defaultPrivate,
 } = storeToRefs(editorStore)
 const echoStore = useEchoStore()
 const { tagOptions } = storeToRefs(echoStore)
 const { t } = useI18n()
+const newTagInput = ref('')
 
 onMounted(() => {
   echoStore.ensureTagsLoaded()
@@ -211,9 +251,25 @@ const infoTooltipLines = computed<TooltipLine[]>(() => {
   return parts
 })
 
+const activePrivacy = computed(() =>
+  isUpdateMode.value ? Boolean(echoToAdd.value.private) : defaultPrivate.value,
+)
+
+const handleDirectPublish = () => {
+  if (isSubmitting.value) return
+  if (!isUpdateMode.value) {
+    echoToAdd.value.private = defaultPrivate.value
+  }
+  editorStore.handleAddOrUpdate()
+}
+
 const handlePublishWithPrivacy = (isPrivate: boolean, close: () => void) => {
   if (isSubmitting.value) return
-  echoToAdd.value.private = isPrivate
+  if (!isUpdateMode.value) {
+    editorStore.setDefaultPrivate(isPrivate)
+  } else {
+    echoToAdd.value.private = isPrivate
+  }
   close()
   editorStore.handleAddOrUpdate()
 }
@@ -226,7 +282,22 @@ const handleExitUpdateMode = () => {
   editorStore.handleExitUpdateMode()
 }
 
-const MAX_TAGS = 3
+const MAX_TAGS = 8
+
+const filteredTagOptions = computed(() => {
+  const q = newTagInput.value.trim().toLowerCase()
+  const base = Array.from(new Set([...tagOptions.value, ...tagToAdd.value]))
+  if (!q) return base
+  return base.filter((name) => name.toLowerCase().includes(q))
+})
+
+const handleQuickCreateTag = () => {
+  const name = newTagInput.value.trim().replace(/^#+/, '')
+  if (!name) return
+  if (editorStore.addTagByName(name)) {
+    newTagInput.value = ''
+  }
+}
 
 const tagTriggerTooltip = computed(() =>
   tagToAdd.value.length > 0
@@ -305,20 +376,85 @@ const goToTagManager = () => {
   font-size: 0.7rem;
 }
 
-.editor-actions :deep(.editor-actions__publish-trigger) {
-  min-width: 4rem;
+.editor-actions :deep(.editor-actions__publish-group) {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 0.35rem;
+  overflow: hidden;
   background: var(--color-accent);
   color: var(--color-bg-surface);
 }
 
-.editor-actions :deep(.editor-actions__publish-trigger:hover:not(:disabled)) {
-  background: color-mix(in srgb, var(--color-accent) 85%, var(--color-text-primary));
+.editor-actions :deep(.editor-actions__publish-main),
+.editor-actions :deep(.editor-actions__publish-caret) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.editor-actions :deep(.editor-actions__publish-main) {
+  padding: 0.35rem 0.65rem;
+}
+
+.editor-actions :deep(.editor-actions__publish-caret) {
+  padding: 0.35rem 0.45rem;
+  border-left: 1px solid rgb(255 255 255 / 22%);
+}
+
+.editor-actions :deep(.editor-actions__publish-main:hover:not(:disabled)),
+.editor-actions :deep(.editor-actions__publish-caret:hover:not(:disabled)) {
+  background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
 }
 
 .editor-actions :deep(.editor-actions__tag-trigger:focus-visible),
-.editor-actions :deep(.editor-actions__publish-trigger:focus-visible) {
+.editor-actions :deep(.editor-actions__publish-main:focus-visible),
+.editor-actions :deep(.editor-actions__publish-caret:focus-visible) {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
+}
+
+.editor-actions__tag-create {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.45rem;
+}
+
+.editor-actions__tag-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  outline: none;
+}
+
+.editor-actions__tag-input:focus {
+  border-color: var(--color-accent);
+}
+
+.editor-actions__tag-add-btn {
+  flex: 0 0 auto;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-accent);
+  color: var(--color-bg-surface);
+  font-size: 0.72rem;
+  cursor: pointer;
 }
 
 @media (width <= 380px) {
@@ -516,6 +652,11 @@ const goToTagManager = () => {
 .editor-actions__publish-option:hover {
   background: var(--md-editor-actions-hover-bg);
   color: var(--color-text-primary);
+}
+
+.editor-actions__publish-option.is-selected {
+  color: var(--color-accent);
+  font-weight: 600;
 }
 
 .editor-actions__publish-option-icon {

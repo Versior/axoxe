@@ -373,7 +373,52 @@ func (echoRepository *EchoRepository) RecountTagUsage(ctx context.Context, tagID
 	).Error
 }
 
+func isCacheableHomeQuery(queryDto commonModel.EchoQueryDto) bool {
+	if queryDto.Search != "" || len(queryDto.TagIDs) > 0 || queryDto.UserID != "" || queryDto.Private != nil {
+		return false
+	}
+	if queryDto.DateFrom > 0 || queryDto.DateTo > 0 {
+		return false
+	}
+	if queryDto.SortBy != "created_at" || queryDto.SortOrder != "desc" {
+		return false
+	}
+	if queryDto.Cursor != nil {
+		return *queryDto.Cursor == ""
+	}
+	return queryDto.Page == 1
+}
+
 func (echoRepository *EchoRepository) QueryEchos(
+	queryDto commonModel.EchoQueryDto,
+	scope model.PrivateScope,
+) ([]model.Echo, int64, error) {
+	if echoRepository.cache != nil && isCacheableHomeQuery(queryDto) {
+		cacheKey := GetDefaultQueryCacheKey(queryDto.Page, queryDto.PageSize, queryDto.Cursor != nil, scope)
+		cached, err := echoRepository.cache.ReadThrough(
+			cacheKey,
+			1,
+			func() (commonModel.PageQueryResult[[]model.Echo], error) {
+				items, total, queryErr := echoRepository.queryEchosUncached(queryDto, scope)
+				if queryErr != nil {
+					return commonModel.PageQueryResult[[]model.Echo]{}, queryErr
+				}
+				TrackEchoPageCacheKey(cacheKey)
+				return commonModel.PageQueryResult[[]model.Echo]{
+					Items: items,
+					Total: total,
+				}, nil
+			},
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+		return cached.Items, cached.Total, nil
+	}
+	return echoRepository.queryEchosUncached(queryDto, scope)
+}
+
+func (echoRepository *EchoRepository) queryEchosUncached(
 	queryDto commonModel.EchoQueryDto,
 	scope model.PrivateScope,
 ) ([]model.Echo, int64, error) {
@@ -382,7 +427,23 @@ func (echoRepository *EchoRepository) QueryEchos(
 		total int64
 	)
 
-	hasTagFilter := len(queryDto.TagIDs) > 0
+	uniqueTagIDs := make([]string, 0, len(queryDto.TagIDs))
+	if len(queryDto.TagIDs) > 0 {
+		seen := make(map[string]struct{}, len(queryDto.TagIDs))
+		for _, id := range queryDto.TagIDs {
+			trimmed := strings.TrimSpace(id)
+			if trimmed == "" {
+				continue
+			}
+			if _, ok := seen[trimmed]; ok {
+				continue
+			}
+			seen[trimmed] = struct{}{}
+			uniqueTagIDs = append(uniqueTagIDs, trimmed)
+		}
+	}
+	hasTagFilter := len(uniqueTagIDs) > 0
+	matchAllTags := hasTagFilter && queryDto.TagMatch == "all" && len(uniqueTagIDs) > 1
 
 	sortColumn := "echos.created_at"
 	if queryDto.SortBy == "reactions" {
@@ -431,7 +492,7 @@ func (echoRepository *EchoRepository) QueryEchos(
 	applyFilters := func(db *gorm.DB) *gorm.DB {
 		if hasTagFilter {
 			db = db.Joins("JOIN echo_tags ON echo_tags.echo_id = echos.id").
-				Where("echo_tags.tag_id IN ?", queryDto.TagIDs)
+				Where("echo_tags.tag_id IN ?", uniqueTagIDs)
 		}
 		if scope.All {
 			if queryDto.Private != nil {
@@ -446,7 +507,11 @@ func (echoRepository *EchoRepository) QueryEchos(
 			db = db.Where("echos.user_id = ?", queryDto.UserID)
 		}
 		if queryDto.Search != "" {
-			db = db.Where("echos.content LIKE ?", "%"+queryDto.Search+"%")
+			like := "%" + queryDto.Search + "%"
+			db = db.Where(
+				"(echos.content LIKE ? OR EXISTS (SELECT 1 FROM echo_tags st JOIN tags t ON t.id = st.tag_id WHERE st.echo_id = echos.id AND t.name LIKE ?))",
+				like, like,
+			)
 		}
 		if queryDto.DateFrom > 0 {
 			db = db.Where("echos.created_at >= ?", queryDto.DateFrom)
@@ -458,7 +523,14 @@ func (echoRepository *EchoRepository) QueryEchos(
 	}
 
 	countQuery := applyFilters(echoRepository.db().Model(&model.Echo{}))
-	if hasTagFilter {
+	if matchAllTags {
+		matchedSub := countQuery.Select("echos.id").
+			Group("echos.id").
+			Having("COUNT(DISTINCT echo_tags.tag_id) = ?", len(uniqueTagIDs))
+		if err := echoRepository.db().Table("(?) AS matched_echos", matchedSub).Count(&total).Error; err != nil {
+			return nil, 0, err
+		}
+	} else if hasTagFilter {
 		if err := countQuery.Distinct("echos.id").Count(&total).Error; err != nil {
 			return nil, 0, err
 		}
@@ -476,8 +548,14 @@ func (echoRepository *EchoRepository) QueryEchos(
 	if hasTagFilter {
 		var echoIDs []string
 		idsQuery := applyCursor(withReactionStats(applyFilters(echoRepository.db().Model(&model.Echo{}))))
+		if matchAllTags {
+			idsQuery = idsQuery.
+				Group("echos.id").
+				Having("COUNT(DISTINCT echo_tags.tag_id) = ?", len(uniqueTagIDs))
+		} else {
+			idsQuery = idsQuery.Distinct("echos.id")
+		}
 		if err := idsQuery.
-			Distinct("echos.id").
 			Order(orderClause).
 			Limit(queryDto.PageSize).
 			Offset(offset).
@@ -517,6 +595,116 @@ func (echoRepository *EchoRepository) QueryEchos(
 	}
 
 	return echos, total, nil
+}
+
+// GetBacklinkEchos finds Echoes whose Markdown content explicitly references targetEchoID
+// (via `[[echo:<id>...]]` or `/echo/<id>`), ordered newest first.
+func (echoRepository *EchoRepository) GetBacklinkEchos(
+	ctx context.Context,
+	targetEchoID string,
+	scope model.PrivateScope,
+	limit int,
+) ([]model.Echo, error) {
+	if targetEchoID == "" {
+		return []model.Echo{}, nil
+	}
+	if limit <= 0 {
+		limit = 6
+	}
+	if limit > 20 {
+		limit = 20
+	}
+
+	refToken := "%[[echo:" + targetEchoID + "%"
+	pathToken := "%/echo/" + targetEchoID + "%"
+
+	query := applyPrivateScope(echoRepository.getDB(ctx).Model(&model.Echo{}), scope, "private").
+		Where("id <> ?", targetEchoID).
+		Where("(content LIKE ? OR content LIKE ?)", refToken, pathToken)
+
+	var echos []model.Echo
+	if err := query.
+		Preload("EchoFiles", func(db *gorm.DB) *gorm.DB {
+			return db.Order("echo_files.sort_order ASC")
+		}).
+		Preload("EchoFiles.File").
+		Preload("Extension").
+		Preload("Tags").
+		Order("created_at DESC, id DESC").
+		Limit(limit).
+		Find(&echos).Error; err != nil {
+		return nil, err
+	}
+	return echos, nil
+}
+
+// GetRelatedEchosByTags returns Echoes sharing at least one tag with echoID,
+// ranked by shared-tag overlap count then recency.
+func (echoRepository *EchoRepository) GetRelatedEchosByTags(
+	ctx context.Context,
+	echoID string,
+	tagIDs []string,
+	scope model.PrivateScope,
+	limit int,
+) ([]model.Echo, error) {
+	if len(tagIDs) == 0 {
+		return []model.Echo{}, nil
+	}
+	if limit <= 0 {
+		limit = 6
+	}
+	if limit > 20 {
+		limit = 20
+	}
+
+	type relatedRow struct {
+		ID string
+	}
+
+	q := applyPrivateScope(echoRepository.getDB(ctx).Model(&model.Echo{}), scope, "echos.private").
+		Select("echos.id, COUNT(DISTINCT echo_tags.tag_id) AS overlap_count").
+		Joins("JOIN echo_tags ON echo_tags.echo_id = echos.id").
+		Where("echos.id <> ?", echoID).
+		Where("echo_tags.tag_id IN ?", tagIDs).
+		Group("echos.id").
+		Order("overlap_count DESC, echos.created_at DESC, echos.id DESC").
+		Limit(limit)
+
+	var rows []relatedRow
+	if err := q.Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return []model.Echo{}, nil
+	}
+
+	ids := make([]string, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+
+	var echos []model.Echo
+	if err := echoRepository.getDB(ctx).
+		Where("id IN ?", ids).
+		Preload("EchoFiles", func(db *gorm.DB) *gorm.DB {
+			return db.Order("echo_files.sort_order ASC")
+		}).
+		Preload("EchoFiles.File").
+		Preload("Extension").
+		Preload("Tags").
+		Find(&echos).Error; err != nil {
+		return nil, err
+	}
+
+	order := make(map[string]int, len(ids))
+	for i, id := range ids {
+		order[id] = i
+	}
+	sorted := make([]model.Echo, len(echos))
+	for _, e := range echos {
+		sorted[order[e.ID]] = e
+	}
+	return sorted, nil
 }
 
 func (echoRepository *EchoRepository) GetEchosByTagId(

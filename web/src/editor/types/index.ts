@@ -2,4 +2,18 @@
 // Copyright (C) 2025-2026 lin-snow
 
 export type MarkdownEditorAction =
-  'bold' | 'italic' | 'heading' | 'quote' | 'unorderedList' | 'orderedList' | 'codeBlock' | 'link'
+  | 'bold'
+  | 'italic'
+  | 'inlineCode'
+  | 'heading'
+  | 'quote'
+  | 'unorderedList'
+  | 'orderedList'
+  | 'taskList'
+  | 'codeBlock'
+  | 'link'
+  | 'styleBubble'
+  | 'styleThought'
+  | 'styleQuote'
+  | 'styleNote'
+  | 'styleSpark'

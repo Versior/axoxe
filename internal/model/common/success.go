@@ -31,6 +31,7 @@ const (
 	GET_HOT_ECHOS_SUCCESS         = "获取热门Echos成功"
 	GET_RANDOM_ECHO_SUCCESS       = "随机获取Echo成功"
 	GET_ON_THIS_DAY_ECHOS_SUCCESS = "获取那年今日Echos成功"
+	GET_RELATED_ECHOS_SUCCESS     = "获取关联Echos成功"
 )
 
 const (
@@ -60,6 +61,7 @@ const (
 	CREATE_WEBHOOK_SUCCESS          = "创建 Webhook 成功"
 	TEST_WEBHOOK_SUCCESS            = "测试 Webhook 成功"
 	TEST_S3_CONNECTION_SUCCESS      = "S3 存储连接测试成功"
+	TEST_METING_ENDPOINTS_SUCCESS   = "音乐解析接口检测完成"
 	LIST_ACCESS_TOKENS_SUCCESS      = "列出访问令牌成功"
 	CREATE_ACCESS_TOKEN_SUCCESS     = "创建访问令牌成功"
 	DELETE_ACCESS_TOKEN_SUCCESS     = "删除访问令牌成功"

@@ -1127,6 +1127,72 @@ func (_c *MockService_TestAgentConnection_Call) RunAndReturn(run func(ctx contex
 	return _c
 }
 
+// TestMetingEndpoints provides a mock function for the type MockService
+func (_mock *MockService) TestMetingEndpoints(ctx context.Context, dto *model.TestMetingEndpointsDto) (model.TestMetingEndpointsResult, error) {
+	ret := _mock.Called(ctx, dto)
+
+	if len(ret) == 0 {
+		panic("no return value specified for TestMetingEndpoints")
+	}
+
+	var r0 model.TestMetingEndpointsResult
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *model.TestMetingEndpointsDto) (model.TestMetingEndpointsResult, error)); ok {
+		return returnFunc(ctx, dto)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *model.TestMetingEndpointsDto) model.TestMetingEndpointsResult); ok {
+		r0 = returnFunc(ctx, dto)
+	} else {
+		r0 = ret.Get(0).(model.TestMetingEndpointsResult)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *model.TestMetingEndpointsDto) error); ok {
+		r1 = returnFunc(ctx, dto)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_TestMetingEndpoints_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TestMetingEndpoints'
+type MockService_TestMetingEndpoints_Call struct {
+	*mock.Call
+}
+
+// TestMetingEndpoints is a helper method to define mock.On call
+//   - ctx context.Context
+//   - dto *model.TestMetingEndpointsDto
+func (_e *MockService_Expecter) TestMetingEndpoints(ctx any, dto any) *MockService_TestMetingEndpoints_Call {
+	return &MockService_TestMetingEndpoints_Call{Call: _e.mock.On("TestMetingEndpoints", ctx, dto)}
+}
+
+func (_c *MockService_TestMetingEndpoints_Call) Run(run func(ctx context.Context, dto *model.TestMetingEndpointsDto)) *MockService_TestMetingEndpoints_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *model.TestMetingEndpointsDto
+		if args[1] != nil {
+			arg1 = args[1].(*model.TestMetingEndpointsDto)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_TestMetingEndpoints_Call) Return(testMetingEndpointsResult model.TestMetingEndpointsResult, err error) *MockService_TestMetingEndpoints_Call {
+	_c.Call.Return(testMetingEndpointsResult, err)
+	return _c
+}
+
+func (_c *MockService_TestMetingEndpoints_Call) RunAndReturn(run func(ctx context.Context, dto *model.TestMetingEndpointsDto) (model.TestMetingEndpointsResult, error)) *MockService_TestMetingEndpoints_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // TestS3Connection provides a mock function for the type MockService
 func (_mock *MockService) TestS3Connection(ctx context.Context, newSetting *model.S3SettingDto) error {
 	ret := _mock.Called(ctx, newSetting)

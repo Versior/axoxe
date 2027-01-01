@@ -368,6 +368,75 @@ func (echoService *EchoService) GetEchoById(ctx context.Context, id string) (*mo
 	return echoService.hydrateEchoReactions(ctx, echo)
 }
 
+func (echoService *EchoService) GetRelatedEchos(ctx context.Context, id string, limit int) (model.RelatedEchosResult, error) {
+	result := model.RelatedEchosResult{
+		Backlinks: []model.Echo{},
+		Related:   []model.Echo{},
+	}
+	echo, err := echoService.echoRepository.GetEchosById(ctx, id)
+	if err != nil {
+		return result, err
+	}
+	if echo == nil {
+		return result, errors.New(commonModel.ECHO_NOT_FOUND)
+	}
+	scope := echoService.privateScope(ctx)
+	if echo.Private && !scope.Authenticated {
+		return result, errors.New(commonModel.NO_PERMISSION_DENIED)
+	}
+
+	if limit <= 0 {
+		limit = 6
+	}
+	if limit > 20 {
+		limit = 20
+	}
+
+	backlinks, err := echoService.echoRepository.GetBacklinkEchos(ctx, id, scope, limit)
+	if err != nil {
+		return result, err
+	}
+	backlinkIDs := make(map[string]struct{}, len(backlinks))
+	for _, b := range backlinks {
+		backlinkIDs[b.ID] = struct{}{}
+	}
+	backlinks, err = echoService.hydrateReactions(ctx, backlinks)
+	if err != nil {
+		return result, err
+	}
+	result.Backlinks = backlinks
+
+	tagIDs := make([]string, 0, len(echo.Tags))
+	for _, tag := range echo.Tags {
+		if tag.ID != "" {
+			tagIDs = append(tagIDs, tag.ID)
+		}
+	}
+	if len(tagIDs) > 0 {
+		related, err := echoService.echoRepository.GetRelatedEchosByTags(ctx, id, tagIDs, scope, limit+len(backlinks))
+		if err != nil {
+			return result, err
+		}
+		filtered := make([]model.Echo, 0, limit)
+		for _, item := range related {
+			if _, seen := backlinkIDs[item.ID]; seen {
+				continue
+			}
+			filtered = append(filtered, item)
+			if len(filtered) >= limit {
+				break
+			}
+		}
+		filtered, err = echoService.hydrateReactions(ctx, filtered)
+		if err != nil {
+			return result, err
+		}
+		result.Related = filtered
+	}
+
+	return result, nil
+}
+
 func (echoService *EchoService) GetAllTags() ([]model.Tag, error) {
 	return echoService.echoRepository.GetAllTags()
 }

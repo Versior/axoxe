@@ -26,7 +26,15 @@ const COLLAPSE_PLACEHOLDER = '__ECHO_MD_COLLAPSE__'
 const COPY_PLACEHOLDER = '__ECHO_MD_COPY__'
 const COPIED_PLACEHOLDER = '__ECHO_MD_COPIED__'
 const TASK_CHECKBOX_LABEL_PLACEHOLDER = '__ECHO_MD_TASK_CHECKBOX_LABEL__'
+const STYLE_BUBBLE_PLACEHOLDER = '__ECHO_MD_STYLE_BUBBLE__'
+const STYLE_THOUGHT_PLACEHOLDER = '__ECHO_MD_STYLE_THOUGHT__'
+const STYLE_QUOTE_PLACEHOLDER = '__ECHO_MD_STYLE_QUOTE__'
+const STYLE_NOTE_PLACEHOLDER = '__ECHO_MD_STYLE_NOTE__'
+const STYLE_SPARK_PLACEHOLDER = '__ECHO_MD_STYLE_SPARK__'
+const ECHO_REF_FALLBACK_PLACEHOLDER = '__ECHO_MD_ECHO_REF_FALLBACK__'
 const TASK_LIST_MARKER_RE = /^\[( |x|X)\]\s+/
+const CALLOUT_MARKER_RE = /^\[!(bubble|thought|quote|note|spark)\](?:[ \t]+([^\n]*))?(?:\n|$)/i
+const ECHO_REF_TOKEN_RE = /^\[\[echo:([A-Za-z0-9_-]{4,64})(?:\|([^\]]*))?\]\]/
 const CODE_FENCE_RE = /(^|\n)\s{0,3}(```|~~~)/
 const CODE_LANG_TOKEN_RE = /^[A-Za-z0-9_+#.-]+$/
 const RENDER_CACHE_MAX_SIZE = 120
@@ -125,6 +133,88 @@ function taskListPlugin(md: MarkdownIt): void {
   })
 }
 
+const CALLOUT_META: Record<string, { icon: string; placeholder: string }> = {
+  bubble: { icon: '💬', placeholder: STYLE_BUBBLE_PLACEHOLDER },
+  thought: { icon: '☁', placeholder: STYLE_THOUGHT_PLACEHOLDER },
+  quote: { icon: '❝', placeholder: STYLE_QUOTE_PLACEHOLDER },
+  note: { icon: '✎', placeholder: STYLE_NOTE_PLACEHOLDER },
+  spark: { icon: '✦', placeholder: STYLE_SPARK_PLACEHOLDER },
+}
+
+function thoughtStylePlugin(md: MarkdownIt): void {
+  md.core.ruler.after('block', 'echo_thought_styles', (state) => {
+    const { tokens } = state
+
+    for (let i = 0; i < tokens.length; i += 1) {
+      const openToken = tokens[i]
+      if (openToken.type !== 'blockquote_open') continue
+
+      const pOpen = tokens[i + 1]
+      const inlineToken = tokens[i + 2]
+      if (
+        !pOpen ||
+        pOpen.type !== 'paragraph_open' ||
+        !inlineToken ||
+        inlineToken.type !== 'inline'
+      ) {
+        continue
+      }
+
+      const match = inlineToken.content.match(CALLOUT_MARKER_RE)
+      if (!match) continue
+
+      const kind = (match[1] ?? '').toLowerCase()
+      const meta = CALLOUT_META[kind]
+      if (!meta) continue
+
+      const customTitle = (match[2] ?? '').trim()
+      const remainder = inlineToken.content.slice(match[0].length)
+
+      appendClass(openToken, 'echo-callout')
+      appendClass(openToken, `echo-callout--${kind}`)
+
+      const headerToken = new state.Token('html_block', '', 0)
+      const titleHtml = customTitle ? escapeHtml(customTitle) : meta.placeholder
+      headerToken.content = `<div class="echo-callout__head"><span class="echo-callout__icon" aria-hidden="true">${meta.icon}</span><span class="echo-callout__title">${titleHtml}</span></div>\n`
+
+      if (remainder.trim() === '') {
+        // The first paragraph held only the `[!kind]` marker line: replace it with the badge.
+        const pCloseIdx = i + 3
+        if (tokens[pCloseIdx]?.type === 'paragraph_close') {
+          tokens.splice(i + 1, 3, headerToken)
+        } else {
+          inlineToken.content = ''
+          tokens.splice(i + 1, 0, headerToken)
+        }
+      } else {
+        inlineToken.content = remainder
+        tokens.splice(i + 1, 0, headerToken)
+      }
+    }
+  })
+}
+
+function echoRefPlugin(md: MarkdownIt): void {
+  md.inline.ruler.before('link', 'echo_ref_chip', (state, silent) => {
+    const slice = state.src.slice(state.pos)
+    if (!slice.startsWith('[[echo:')) return false
+
+    const match = slice.match(ECHO_REF_TOKEN_RE)
+    if (!match) return false
+
+    if (!silent) {
+      const id = match[1] ?? ''
+      const rawLabel = (match[2] ?? '').trim()
+      const labelHtml = rawLabel ? escapeHtml(rawLabel) : ECHO_REF_FALLBACK_PLACEHOLDER
+      const token = state.push('html_inline', '', 0)
+      token.content = `<a class="echo-ref-chip" href="/echo/${encodeURIComponent(id)}" data-echo-ref="${escapeHtml(id)}"><span class="echo-ref-chip__mark" aria-hidden="true">↗</span><span class="echo-ref-chip__text">${labelHtml}</span></a>`
+    }
+
+    state.pos += match[0].length
+    return true
+  })
+}
+
 function getFromRenderCache(key: string): string | undefined {
   const value = renderCache.get(key)
   if (!value) return undefined
@@ -163,6 +253,8 @@ const markdown: MarkdownIt = markdownit({
     return renderCodeBlock(str, escapeHtml(str), language)
   },
 })
+markdown.use(thoughtStylePlugin)
+markdown.use(echoRefPlugin)
 markdown.use(taskListPlugin)
 
 type LinkOpenRule = NonNullable<MarkdownIt['renderer']['rules']['link_open']>
@@ -190,6 +282,12 @@ export type MarkdownLabels = {
   copyLabel?: string
   copiedLabel?: string
   taskCheckboxLabel?: string
+  styleBubbleLabel?: string
+  styleThoughtLabel?: string
+  styleQuoteLabel?: string
+  styleNoteLabel?: string
+  styleSparkLabel?: string
+  echoRefFallbackLabel?: string
 }
 
 type ResolvedLabels = {
@@ -199,6 +297,12 @@ type ResolvedLabels = {
   copyLabel: string
   copiedLabel: string
   taskCheckboxLabel: string
+  styleBubbleLabel: string
+  styleThoughtLabel: string
+  styleQuoteLabel: string
+  styleNoteLabel: string
+  styleSparkLabel: string
+  echoRefFallbackLabel: string
 }
 
 function resolveLabels(source: string, labels?: MarkdownLabels): ResolvedLabels {
@@ -207,13 +311,38 @@ function resolveLabels(source: string, labels?: MarkdownLabels): ResolvedLabels 
   const copyLabel = escapeHtml(String(labels?.copyLabel || 'Copy'))
   const copiedLabel = escapeHtml(String(labels?.copiedLabel || 'Copied'))
   const taskCheckboxLabel = escapeHtml(String(labels?.taskCheckboxLabel || 'Task item'))
+  const styleBubbleLabel = escapeHtml(String(labels?.styleBubbleLabel || 'Bubble'))
+  const styleThoughtLabel = escapeHtml(String(labels?.styleThoughtLabel || 'Thought'))
+  const styleQuoteLabel = escapeHtml(String(labels?.styleQuoteLabel || 'Quote'))
+  const styleNoteLabel = escapeHtml(String(labels?.styleNoteLabel || 'Note'))
+  const styleSparkLabel = escapeHtml(String(labels?.styleSparkLabel || 'Insight'))
+  const echoRefFallbackLabel = escapeHtml(String(labels?.echoRefFallbackLabel || 'Linked Echo'))
   return {
     expandLabel,
     collapseLabel,
     copyLabel,
     copiedLabel,
     taskCheckboxLabel,
-    cacheKey: `${source}\u241f${expandLabel}\u241f${collapseLabel}\u241f${copyLabel}\u241f${copiedLabel}\u241f${taskCheckboxLabel}`,
+    styleBubbleLabel,
+    styleThoughtLabel,
+    styleQuoteLabel,
+    styleNoteLabel,
+    styleSparkLabel,
+    echoRefFallbackLabel,
+    cacheKey: [
+      source,
+      expandLabel,
+      collapseLabel,
+      copyLabel,
+      copiedLabel,
+      taskCheckboxLabel,
+      styleBubbleLabel,
+      styleThoughtLabel,
+      styleQuoteLabel,
+      styleNoteLabel,
+      styleSparkLabel,
+      echoRefFallbackLabel,
+    ].join('\u241f'),
   }
 }
 
@@ -225,6 +354,12 @@ function renderHtml(source: string, labels: ResolvedLabels): string {
     .replaceAll(COPY_PLACEHOLDER, labels.copyLabel)
     .replaceAll(COPIED_PLACEHOLDER, labels.copiedLabel)
     .replaceAll(TASK_CHECKBOX_LABEL_PLACEHOLDER, labels.taskCheckboxLabel)
+    .replaceAll(STYLE_BUBBLE_PLACEHOLDER, labels.styleBubbleLabel)
+    .replaceAll(STYLE_THOUGHT_PLACEHOLDER, labels.styleThoughtLabel)
+    .replaceAll(STYLE_QUOTE_PLACEHOLDER, labels.styleQuoteLabel)
+    .replaceAll(STYLE_NOTE_PLACEHOLDER, labels.styleNoteLabel)
+    .replaceAll(STYLE_SPARK_PLACEHOLDER, labels.styleSparkLabel)
+    .replaceAll(ECHO_REF_FALLBACK_PLACEHOLDER, labels.echoRefFallbackLabel)
 }
 
 /** Whether the source contains fenced code that wants the lazy highlighter. */

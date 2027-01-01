@@ -284,6 +284,158 @@
   border-left-color: var(--md-blockquote-border);
 }
 
+.echo-markdown blockquote.echo-callout {
+  position: relative;
+  margin: 0.75rem 0;
+  padding: 0.8rem 1rem 0.85rem;
+  border-left: 0;
+  border-radius: 0.75rem;
+  color: var(--color-text-primary);
+  background: var(--color-bg-muted);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.echo-markdown .echo-callout__head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.echo-markdown .echo-callout__icon {
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.echo-markdown blockquote.echo-callout > p:last-child,
+.echo-markdown blockquote.echo-callout > ul:last-child,
+.echo-markdown blockquote.echo-callout > ol:last-child {
+  margin-bottom: 0;
+}
+
+/* Bubble: conversational rounded speech bubble with subtle tail */
+.echo-markdown blockquote.echo-callout--bubble {
+  max-width: 94%;
+  padding: 0.75rem 1rem 0.8rem;
+  border-radius: 1.15rem 1.15rem 1.15rem 0.3rem;
+  background: color-mix(in srgb, var(--color-accent, #e07020) 8%, var(--color-bg-surface));
+  border: 1px solid color-mix(in srgb, var(--color-accent, #e07020) 24%, var(--color-border-subtle));
+  box-shadow: 0 2px 10px -4px rgb(0 0 0 / 8%);
+}
+
+.echo-markdown blockquote.echo-callout--bubble .echo-callout__head {
+  color: var(--color-accent, #e07020);
+}
+
+/* Thought / Musing: soft paper card with gentle dotted accent */
+.echo-markdown blockquote.echo-callout--thought {
+  padding: 0.85rem 1.05rem;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-bg-surface) 82%, var(--color-bg-muted));
+  border: 1px dashed var(--color-border-strong);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 4%);
+}
+
+.echo-markdown blockquote.echo-callout--thought::after {
+  content: '';
+  position: absolute;
+  top: 0.7rem;
+  right: 0.85rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-accent, #e07020) 55%, transparent);
+}
+
+/* Quote: editorial serif accent & vertical bar */
+.echo-markdown blockquote.echo-callout--quote {
+  padding: 0.85rem 1.1rem 0.9rem 1.25rem;
+  border-radius: 0.45rem 0.75rem 0.75rem 0.45rem;
+  border: 1px solid var(--color-border-subtle);
+  border-left: 3px solid var(--color-accent, #e07020);
+  background: color-mix(in srgb, var(--color-bg-muted) 65%, transparent);
+  font-style: italic;
+}
+
+.echo-markdown blockquote.echo-callout--quote .echo-callout__head {
+  font-style: normal;
+}
+
+/* Note / Memo: warm sticky-note tone */
+.echo-markdown blockquote.echo-callout--note {
+  padding: 0.8rem 1rem 0.85rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, #f5c84c 13%, var(--color-bg-surface));
+  border: 1px solid color-mix(in srgb, #d4a017 32%, var(--color-border-subtle));
+}
+
+.echo-markdown blockquote.echo-callout--note .echo-callout__head {
+  color: color-mix(in srgb, #b87c00 78%, var(--color-text-primary));
+}
+
+/* Spark / Insight: crisp highlight framing key takeaways */
+.echo-markdown blockquote.echo-callout--spark {
+  padding: 0.85rem 1.05rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-accent, #e07020) 11%, var(--color-bg-surface)),
+    var(--color-bg-surface)
+  );
+  border: 1px solid color-mix(in srgb, var(--color-accent, #e07020) 36%, var(--color-border-subtle));
+}
+
+.echo-markdown blockquote.echo-callout--spark .echo-callout__head {
+  color: var(--color-accent, #e07020);
+}
+
+/* Internal Echo backlink reference chip */
+.echo-markdown a.echo-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  margin: 0.1rem 0.15rem;
+  padding: 0.14rem 0.55rem 0.16rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-accent, #e07020) 30%, var(--color-border-subtle));
+  background: color-mix(in srgb, var(--color-accent, #e07020) 8%, var(--color-bg-surface));
+  color: var(--color-text-primary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  vertical-align: baseline;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.echo-markdown a.echo-ref-chip:hover {
+  color: var(--color-accent, #e07020);
+  border-color: var(--color-accent, #e07020);
+  background: color-mix(in srgb, var(--color-accent, #e07020) 14%, var(--color-bg-surface));
+}
+
+.echo-markdown .echo-ref-chip__mark {
+  color: var(--color-accent, #e07020);
+  font-size: 0.78rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.echo-markdown .echo-ref-chip__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 18rem;
+}
+
 @media (width <= 640px) {
   .echo-markdown {
     font-size: 0.92rem;

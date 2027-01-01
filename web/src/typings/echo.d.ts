@@ -46,6 +46,7 @@ declare namespace App {
         pageSize: number
         search?: string
         tagIds?: string[]
+        tagMatch?: 'any' | 'all'
         sortBy?: string
         sortOrder?: string
         dateFrom?: number
@@ -55,6 +56,11 @@ declare namespace App {
         mine?: boolean
         /** Omit for page mode; send '' for the first cursor page, then the previous nextCursor. */
         cursor?: string
+      }
+
+      type RelatedEchosResult = {
+        backlinks: Echo[]
+        related: Echo[]
       }
 
       type Echo = {

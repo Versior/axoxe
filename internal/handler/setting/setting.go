@@ -27,12 +27,13 @@ type (
 	IDInput    struct {
 		ID string `path:"id" format:"uuid" doc:"资源 ID（UUID）"`
 	}
-	UpdateSettingsInput struct{ Body model.SystemSettingDto }
-	S3SettingInput      struct{ Body model.S3SettingDto }
-	OAuth2SettingInput  struct{ Body model.OAuth2SettingDto }
-	PasskeySettingInput struct{ Body model.PasskeySettingDto }
-	WebhookInput        struct{ Body model.WebhookDto }
-	WebhookIDInput      struct {
+	UpdateSettingsInput      struct{ Body model.SystemSettingDto }
+	TestMetingEndpointsInput struct{ Body model.TestMetingEndpointsDto }
+	S3SettingInput           struct{ Body model.S3SettingDto }
+	OAuth2SettingInput       struct{ Body model.OAuth2SettingDto }
+	PasskeySettingInput      struct{ Body model.PasskeySettingDto }
+	WebhookInput             struct{ Body model.WebhookDto }
+	WebhookIDInput           struct {
 		ID string `path:"id" format:"uuid" doc:"Webhook ID (UUID)"`
 	}
 	WebhookIDBodyInput struct {
@@ -46,19 +47,20 @@ type (
 )
 
 type (
-	SystemSettingOutput    = commonModel.Result[model.SystemSetting]
-	OAuth2StatusOutput     = commonModel.Result[model.OAuth2Status]
-	PasskeyStatusOutput    = commonModel.Result[model.PasskeyStatus]
-	AgentSettingOutput     = commonModel.Result[model.AgentSetting]
-	S3SettingOutput        = commonModel.Result[model.S3Setting]
-	OAuth2SettingOutput    = commonModel.Result[model.OAuth2Setting]
-	PasskeySettingOutput   = commonModel.Result[model.PasskeySetting]
-	WebhookListOutput      = commonModel.Result[[]webhookModel.Webhook]
-	SnapshotScheduleOutput = commonModel.Result[model.SnapshotSchedule]
-	EmbeddingSettingOutput = commonModel.Result[model.EmbeddingSetting]
-	AccessTokenListOutput  = commonModel.Result[[]model.AccessTokenSetting]
-	StringOutput           = commonModel.Result[string]
-	EmptyOutput            = commonModel.Result[any]
+	SystemSettingOutput       = commonModel.Result[model.SystemSetting]
+	TestMetingEndpointsOutput = commonModel.Result[model.TestMetingEndpointsResult]
+	OAuth2StatusOutput        = commonModel.Result[model.OAuth2Status]
+	PasskeyStatusOutput       = commonModel.Result[model.PasskeyStatus]
+	AgentSettingOutput        = commonModel.Result[model.AgentSetting]
+	S3SettingOutput           = commonModel.Result[model.S3Setting]
+	OAuth2SettingOutput       = commonModel.Result[model.OAuth2Setting]
+	PasskeySettingOutput      = commonModel.Result[model.PasskeySetting]
+	WebhookListOutput         = commonModel.Result[[]webhookModel.Webhook]
+	SnapshotScheduleOutput    = commonModel.Result[model.SnapshotSchedule]
+	EmbeddingSettingOutput    = commonModel.Result[model.EmbeddingSetting]
+	AccessTokenListOutput     = commonModel.Result[[]model.AccessTokenSetting]
+	StringOutput              = commonModel.Result[string]
+	EmptyOutput               = commonModel.Result[any]
 )
 
 func (h *SettingHandler) GetSettings(ctx context.Context, _ *EmptyInput) (SystemSettingOutput, error) {
@@ -101,6 +103,14 @@ func (h *SettingHandler) UpdateSettings(ctx context.Context, in *UpdateSettingsI
 		return EmptyOutput{}, err
 	}
 	return commonModel.OK[any](nil, commonModel.UPDATE_SETTINGS_SUCCESS), nil
+}
+
+func (h *SettingHandler) TestMetingEndpoints(ctx context.Context, in *TestMetingEndpointsInput) (TestMetingEndpointsOutput, error) {
+	res, err := h.settingService.TestMetingEndpoints(ctx, &in.Body)
+	if err != nil {
+		return TestMetingEndpointsOutput{}, err
+	}
+	return commonModel.OK(res, commonModel.TEST_METING_ENDPOINTS_SUCCESS), nil
 }
 
 func (h *SettingHandler) GetS3Settings(ctx context.Context, _ *EmptyInput) (S3SettingOutput, error) {

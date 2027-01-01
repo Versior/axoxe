@@ -42,6 +42,50 @@
           <div class="palette__body">
             <section class="palette__section">
               <header class="palette__section-header">
+                <span class="palette__section-label">{{
+                  t('commandPalette.quickActionsLabel')
+                }}</span>
+              </header>
+              <div class="palette__preset-row">
+                <button
+                  v-if="userStore.isLogin"
+                  type="button"
+                  class="palette__pill"
+                  @mousedown.prevent
+                  @click="runQuickAction('compose')"
+                >
+                  ✎ {{ t('commandPalette.actionCompose') }}
+                </button>
+                <button
+                  type="button"
+                  class="palette__pill"
+                  @mousedown.prevent
+                  @click="runQuickAction('theme')"
+                >
+                  ◐ {{ t('commandPalette.actionToggleTheme') }}
+                </button>
+                <button
+                  type="button"
+                  class="palette__pill"
+                  @mousedown.prevent
+                  @click="runQuickAction('zen')"
+                >
+                  ◌ {{ t('commandPalette.actionZen') }}
+                </button>
+                <button
+                  v-if="userStore.isLogin"
+                  type="button"
+                  class="palette__pill"
+                  @mousedown.prevent
+                  @click="runQuickAction('panel')"
+                >
+                  ⚙ {{ t('commandPalette.actionPanel') }}
+                </button>
+              </div>
+            </section>
+
+            <section class="palette__section">
+              <header class="palette__section-header">
                 <span class="palette__section-label">{{ t('commandPalette.dateRangeLabel') }}</span>
                 <button
                   v-if="draftFrom !== null || draftTo !== null"
@@ -198,14 +242,36 @@
                   {{ t('commandPalette.tagsLabel') }}
                   <span class="palette__section-hint">· {{ t('commandPalette.tagsHint') }}</span>
                 </span>
-                <button
-                  v-if="draftTagIds.length > 0"
-                  type="button"
-                  class="palette__section-action"
-                  @click="clearTags"
-                >
-                  {{ t('commandPalette.tagsClear') }}
-                </button>
+                <div class="palette__tag-controls">
+                  <div v-if="draftTagIds.length > 1" class="palette__tag-match">
+                    <button
+                      type="button"
+                      class="palette__tag-match-btn"
+                      :class="{ 'is-active': draftTagMatch === 'any' }"
+                      @mousedown.prevent
+                      @click="draftTagMatch = 'any'"
+                    >
+                      {{ t('commandPalette.tagMatchAny') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="palette__tag-match-btn"
+                      :class="{ 'is-active': draftTagMatch === 'all' }"
+                      @mousedown.prevent
+                      @click="draftTagMatch = 'all'"
+                    >
+                      {{ t('commandPalette.tagMatchAll') }}
+                    </button>
+                  </div>
+                  <button
+                    v-if="draftTagIds.length > 0"
+                    type="button"
+                    class="palette__section-action"
+                    @click="clearTags"
+                  >
+                    {{ t('commandPalette.tagsClear') }}
+                  </button>
+                </div>
               </header>
               <div v-if="tagList.length === 0" class="palette__empty">
                 {{ t('commandPalette.tagsEmpty') }}
@@ -276,7 +342,8 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { useEchoStore, useUserStore } from '@/stores'
+import { useRouter } from 'vue-router'
+import { useEchoStore, useThemeStore, useUserStore } from '@/stores'
 import Close from '@/components/icons/close.vue'
 import Search from '@/components/icons/search.vue'
 
@@ -289,13 +356,16 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const router = useRouter()
 const echoStore = useEchoStore()
 const userStore = useUserStore()
+const themeStore = useThemeStore()
 const {
   searchValue,
   dateFrom,
   dateTo,
   selectedTagIds,
+  tagMatch,
   tagList,
   isFilteringMode,
   filteredTag,
@@ -309,6 +379,7 @@ const draftKeyword = ref<string>('')
 const draftFrom = ref<number | null>(null)
 const draftTo = ref<number | null>(null)
 const draftTagIds = ref<string[]>([])
+const draftTagMatch = ref<'any' | 'all'>('any')
 const draftVisibility = ref<App.Api.AXOXE.EchoVisibilityFilter>('all')
 const draftMineOnly = ref<boolean>(false)
 const keywordInputRef = ref<HTMLInputElement | null>(null)
@@ -466,6 +537,7 @@ const isDraftDirty = computed(() => {
   if (draftTo.value !== dateTo.value) return true
   if (draftVisibility.value !== visibilityFilter.value) return true
   if (draftMineOnly.value !== mineOnly.value) return true
+  if (draftTagMatch.value !== tagMatch.value) return true
   if (!arraysEqualAsSet(draftTagIds.value, currentTagDraftFromStore())) return true
   return false
 })
@@ -497,19 +569,41 @@ const syncDraftFromStore = () => {
   draftVisibility.value = visibilityFilter.value
   draftMineOnly.value = mineOnly.value
   draftTagIds.value = currentTagDraftFromStore()
+  draftTagMatch.value = tagMatch.value
 }
 
 const close = () => {
   emit('update:modelValue', false)
 }
 
+const runQuickAction = (action: 'compose' | 'theme' | 'zen' | 'panel') => {
+  close()
+  if (action === 'compose') {
+    void router.push({ name: 'home', query: { tab: 'publish' } })
+    return
+  }
+  if (action === 'theme') {
+    themeStore.toggleTheme()
+    return
+  }
+  if (action === 'zen') {
+    void router.push({ name: 'zen' })
+    return
+  }
+  if (action === 'panel') {
+    void router.push({ name: userStore.user?.is_admin ? 'panel-dashboard' : 'panel-user' })
+  }
+}
+
 const handleApply = () => {
   const trimmed = draftKeyword.value.trim()
+  const searchingBefore = (searchValue.value ?? '').length > 0
   const keywordChanged = trimmed !== (searchValue.value ?? '')
   const fromChanged = draftFrom.value !== dateFrom.value
   const toChanged = draftTo.value !== dateTo.value
   const visibilityChanged = draftVisibility.value !== visibilityFilter.value
   const mineChanged = draftMineOnly.value !== mineOnly.value
+  const tagMatchChanged = draftTagMatch.value !== tagMatch.value
   const tagsChanged = !arraysEqualAsSet(draftTagIds.value, currentTagDraftFromStore())
 
   if (
@@ -518,6 +612,7 @@ const handleApply = () => {
     !toChanged &&
     !visibilityChanged &&
     !mineChanged &&
+    !tagMatchChanged &&
     !tagsChanged
   ) {
     close()
@@ -529,12 +624,12 @@ const handleApply = () => {
   echoStore.dateTo = draftTo.value
   echoStore.visibilityFilter = draftVisibility.value
   echoStore.mineOnly = draftMineOnly.value
+  echoStore.tagMatch = draftTagIds.value.length > 1 ? draftTagMatch.value : 'any'
 
   echoStore.selectedTagIds = [...draftTagIds.value]
   echoStore.isFilteringMode = false
   echoStore.filteredTag = null
 
-  const searchingBefore = (searchValue.value ?? '').length > 0
   const searchingAfter = trimmed.length > 0
   const exitsSearchMode = searchingBefore && !searchingAfter
   if (!exitsSearchMode) {
@@ -551,6 +646,7 @@ const handleReset = () => {
   draftVisibility.value = 'all'
   draftMineOnly.value = false
   draftTagIds.value = []
+  draftTagMatch.value = 'any'
 }
 
 const onPanelKeydown = (e: KeyboardEvent) => {
@@ -797,6 +893,37 @@ watch(
   opacity: 0.55;
   margin-right: 0.1rem;
   font-weight: 500;
+}
+
+.palette__tag-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.palette__tag-match {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem;
+  border-radius: 999px;
+  background: var(--color-bg-muted);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.palette__tag-match-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.12rem 0.45rem;
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.palette__tag-match-btn.is-active {
+  background: var(--color-bg-surface);
+  color: var(--color-accent, #e07020);
+  font-weight: 600;
 }
 
 .palette__more {

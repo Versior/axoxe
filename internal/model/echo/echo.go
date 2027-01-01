@@ -36,6 +36,13 @@ type EchoRef struct {
 	CreatedAt int64  `gorm:"column:created_at" json:"created_at"`
 }
 
+// RelatedEchosResult groups explicit backlinks (Echoes referencing this one)
+// and related past Echoes discovered through shared tags.
+type RelatedEchosResult struct {
+	Backlinks []Echo `json:"backlinks"`
+	Related   []Echo `json:"related"`
+}
+
 type EchoExtension struct {
 	ID        string         `gorm:"type:char(36);primaryKey"      json:"id"`
 	EchoID    string         `gorm:"type:char(36);not null;uniqueIndex" json:"echo_id"`

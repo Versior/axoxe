@@ -121,6 +121,14 @@ func registerEcho(api *apiRegistry, h *handler.Bundle, revoker authService.Token
 		Tags:        []string{"Echo"},
 	}, h.EchoHandler.GetEchoById)
 
+	api.route(optional(revoker), huma.Operation{
+		OperationID: "echo-related",
+		Method:      http.MethodGet,
+		Path:        "/echo/{id}/related",
+		Summary:     "获取指定 Echo 的反向引用与相关记录",
+		Tags:        []string{"Echo"},
+	}, h.EchoHandler.GetRelatedEchos)
+
 	api.route(secured(revoker, authz.ScopeEchoWrite), huma.Operation{
 		OperationID: "echo-create",
 		Method:      http.MethodPost,

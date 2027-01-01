@@ -95,7 +95,7 @@ func (s *FileService) UploadFile(
 	storageType storage.StorageType,
 ) (commonModel.FileDto, error) {
 	userID := viewer.MustFromContext(ctx).UserID()
-	user, err := s.commonRepository.GetUserByUserId(context.Background(), userID)
+	user, err := s.commonRepository.GetUserByUserId(ctx, userID)
 	if err != nil {
 		return commonModel.FileDto{}, err
 	}
@@ -143,7 +143,7 @@ func (s *FileService) UploadFile(
 		targetStorageType = storage.StorageTypeLocal
 	}
 	selector := s.getSelector()
-	if err := selector.Put(context.Background(), targetStorageType, key, uploadReader, opts...); err != nil {
+	if err := selector.Put(ctx, targetStorageType, key, uploadReader, opts...); err != nil {
 		return commonModel.FileDto{}, err
 	}
 
@@ -173,10 +173,10 @@ func (s *FileService) UploadFile(
 		UserID:      user.ID,
 	}
 	nowUTC := time.Now().UTC()
-	if err := s.fileRepository.Create(context.Background(), fileRecord); err != nil {
+	if err := s.fileRepository.Create(ctx, fileRecord); err != nil {
 		return commonModel.FileDto{}, err
 	}
-	if err := s.fileRepository.CreateTemp(context.Background(), &fileModel.TempFile{
+	if err := s.fileRepository.CreateTemp(ctx, &fileModel.TempFile{
 		FileID:     fileRecord.ID,
 		UploaderID: user.ID,
 		ExpireAt:   nowUTC.Add(tempFileTTL).Unix(),
@@ -220,7 +220,7 @@ func (s *FileService) CreateExternalFile(
 	dto commonModel.CreateExternalFileDto,
 ) (commonModel.FileDto, error) {
 	userid := viewer.MustFromContext(ctx).UserID()
-	user, err := s.commonRepository.GetUserByUserId(context.Background(), userid)
+	user, err := s.commonRepository.GetUserByUserId(ctx, userid)
 	if err != nil {
 		return commonModel.FileDto{}, err
 	}
@@ -265,7 +265,7 @@ func (s *FileService) CreateExternalFile(
 		externalBucket      = ""
 	)
 	existing, err := s.fileRepository.GetByRoute(
-		context.Background(),
+		ctx,
 		externalStorageType,
 		externalProvider,
 		externalBucket,
@@ -312,10 +312,10 @@ func (s *FileService) CreateExternalFile(
 		UserID:      user.ID,
 	}
 	nowUTC := time.Now().UTC()
-	if err := s.fileRepository.Create(context.Background(), fileRecord); err != nil {
+	if err := s.fileRepository.Create(ctx, fileRecord); err != nil {
 		return commonModel.FileDto{}, err
 	}
-	if err := s.fileRepository.CreateTemp(context.Background(), &fileModel.TempFile{
+	if err := s.fileRepository.CreateTemp(ctx, &fileModel.TempFile{
 		FileID:     fileRecord.ID,
 		UploaderID: user.ID,
 		ExpireAt:   nowUTC.Add(tempFileTTL).Unix(),
@@ -343,7 +343,7 @@ func (s *FileService) CreateExternalFile(
 // readable; everything else is limited to the uploader and administrators.
 func (s *FileService) authorizeFileRead(ctx context.Context, record *fileModel.File) error {
 	userid := viewer.MustFromContext(ctx).UserID()
-	user, err := s.commonRepository.GetUserByUserId(context.Background(), userid)
+	user, err := s.commonRepository.GetUserByUserId(ctx, userid)
 	if err != nil {
 		return err
 	}
@@ -358,7 +358,7 @@ func (s *FileService) DeleteFile(ctx context.Context, id string) error {
 		return errors.New(commonModel.IMAGE_NOT_FOUND)
 	}
 
-	fileRecord, err := s.fileRepository.GetByID(context.Background(), id)
+	fileRecord, err := s.fileRepository.GetByID(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -366,8 +366,8 @@ func (s *FileService) DeleteFile(ctx context.Context, id string) error {
 		return err
 	}
 
-	if err := s.transactor.Run(context.Background(), func(ctx context.Context) error {
-		return s.DeleteFileRecord(ctx, fileRecord.ID)
+	if err := s.transactor.Run(ctx, func(txCtx context.Context) error {
+		return s.DeleteFileRecord(txCtx, fileRecord.ID)
 	}); err != nil {
 		return err
 	}
@@ -386,7 +386,7 @@ func (s *FileService) DeleteFile(ctx context.Context, id string) error {
 }
 
 func (s *FileService) GetFileByID(ctx context.Context, id string) (commonModel.FileDto, error) {
-	fileRecord, err := s.fileRepository.GetByID(context.Background(), id)
+	fileRecord, err := s.fileRepository.GetByID(ctx, id)
 	if err != nil {
 		return commonModel.FileDto{}, err
 	}
@@ -453,7 +453,7 @@ func (s *FileService) UpdateFileMeta(
 		return commonModel.FileDto{}, errors.New(commonModel.INVALID_PARAMS)
 	}
 
-	fileRecord, err := s.fileRepository.GetByID(context.Background(), id)
+	fileRecord, err := s.fileRepository.GetByID(ctx, id)
 	if err != nil {
 		return commonModel.FileDto{}, err
 	}
@@ -470,7 +470,7 @@ func (s *FileService) UpdateFileMeta(
 	}
 
 	updated, err := s.fileRepository.UpdateMetaByID(
-		context.Background(),
+		ctx,
 		id,
 		dto.Size,
 		dto.Width,
@@ -501,7 +501,7 @@ func (s *FileService) ListFiles(
 ) (commonModel.FileListResultDto, error) {
 	result := commonModel.FileListResultDto{Items: []commonModel.FileListItemDto{}}
 	userid := viewer.MustFromContext(ctx).UserID()
-	user, err := s.commonRepository.GetUserByUserId(context.Background(), userid)
+	user, err := s.commonRepository.GetUserByUserId(ctx, userid)
 	if err != nil {
 		return result, err
 	}
@@ -531,7 +531,7 @@ func (s *FileService) ListFiles(
 	}
 
 	files, total, err := s.fileRepository.ListByStorageTypeAndSearch(
-		context.Background(),
+		ctx,
 		storageType,
 		query.Search,
 		page,
@@ -565,7 +565,7 @@ func (s *FileService) ListFileTree(
 ) (commonModel.FileTreeResultDto, error) {
 	result := commonModel.FileTreeResultDto{Items: []commonModel.FileTreeNodeDto{}}
 	userid := viewer.MustFromContext(ctx).UserID()
-	user, err := s.commonRepository.GetUserByUserId(context.Background(), userid)
+	user, err := s.commonRepository.GetUserByUserId(ctx, userid)
 	if err != nil {
 		return result, err
 	}
@@ -584,7 +584,7 @@ func (s *FileService) ListFileTree(
 	prefix := strings.Trim(strings.TrimSpace(query.Prefix), "/")
 
 	selector := s.getSelector()
-	nodes, err := selector.ListNodes(context.Background(), storageType, prefix)
+	nodes, err := selector.ListNodes(ctx, storageType, prefix)
 	if err != nil {
 		return result, err
 	}
@@ -610,7 +610,7 @@ func (s *FileService) ListFileTree(
 	}
 	idByKey := map[string]string{}
 	if len(fileKeys) > 0 {
-		dbFiles, err := s.fileRepository.ListByStorageTypeAndKeys(context.Background(), string(storageType), fileKeys)
+		dbFiles, err := s.fileRepository.ListByStorageTypeAndKeys(ctx, string(storageType), fileKeys)
 		if err != nil {
 			return result, err
 		}
@@ -634,7 +634,7 @@ func (s *FileService) ListFileTree(
 		fileURLs = append(fileURLs, url)
 	}
 	if len(fileURLs) > 0 {
-		dbFiles, err := s.fileRepository.ListByStorageTypeAndURLs(context.Background(), string(storageType), fileURLs)
+		dbFiles, err := s.fileRepository.ListByStorageTypeAndURLs(ctx, string(storageType), fileURLs)
 		if err != nil {
 			return result, err
 		}
@@ -729,7 +729,7 @@ func (s *FileService) StreamFileByID(ctx *gin.Context, id string) {
 		return
 	}
 
-	reader, err := s.getSelector().Get(context.Background(), normalizedStorageType, fileRecord.Key)
+	reader, err := s.getSelector().Get(requestCtx, normalizedStorageType, fileRecord.Key)
 	if err != nil {
 		ctx.String(http.StatusNotFound, "文件不存在")
 		return
@@ -746,8 +746,9 @@ func (s *FileService) StreamFileByID(ctx *gin.Context, id string) {
 }
 
 func (s *FileService) StreamFileByPath(ctx *gin.Context, query commonModel.FilePathStreamQueryDto) {
-	userid := viewer.MustFromContext(ctx.Request.Context()).UserID()
-	user, err := s.commonRepository.GetUserByUserId(context.Background(), userid)
+	requestCtx := ctx.Request.Context()
+	userid := viewer.MustFromContext(requestCtx).UserID()
+	user, err := s.commonRepository.GetUserByUserId(requestCtx, userid)
 	if err != nil || !user.IsAdmin {
 		ctx.String(http.StatusForbidden, "无权限")
 		return
@@ -774,7 +775,7 @@ func (s *FileService) StreamFileByPath(ctx *gin.Context, query commonModel.FileP
 		fileName = "file"
 	}
 	selector := s.getSelector()
-	if reader, pathErr := selector.GetByStoragePath(context.Background(), storageType, filePath); pathErr == nil {
+	if reader, pathErr := selector.GetByStoragePath(requestCtx, storageType, filePath); pathErr == nil {
 		s.streamReader(ctx, reader, fileName, contentType, time.Now().UTC(), "", string(storageType)+":path:"+filePath)
 		return
 	}
@@ -786,7 +787,7 @@ func (s *FileService) StreamFileByPath(ctx *gin.Context, query commonModel.FileP
 	var reader io.ReadCloser
 	var resolvedKey string
 	for _, key := range candidates {
-		reader, err = selector.Get(context.Background(), storageType, key)
+		reader, err = selector.Get(requestCtx, storageType, key)
 		if err == nil {
 			resolvedKey = key
 			break
@@ -850,7 +851,7 @@ func (s *FileService) GetFilePresignURL(
 	var result commonModel.PresignDto
 	userid := viewer.MustFromContext(ctx).UserID()
 
-	if _, err := s.commonRepository.GetUserByUserId(context.Background(), userid); err != nil {
+	if _, err := s.commonRepository.GetUserByUserId(ctx, userid); err != nil {
 		return result, err
 	}
 	if dto.FileName == "" {
@@ -883,7 +884,7 @@ func (s *FileService) GetFilePresignURL(
 	}
 
 	selector := s.getSelector()
-	presignURL, err := selector.PresignPutURL(context.Background(), key, 24*time.Hour)
+	presignURL, err := selector.PresignPutURL(ctx, key, 24*time.Hour)
 	if err != nil {
 		return result, err
 	}
@@ -902,10 +903,10 @@ func (s *FileService) GetFilePresignURL(
 		UserID:      userid,
 	}
 	nowUTC := time.Now().UTC()
-	if err := s.fileRepository.Create(context.Background(), fileRecord); err != nil {
+	if err := s.fileRepository.Create(ctx, fileRecord); err != nil {
 		return result, err
 	}
-	if err := s.fileRepository.CreateTemp(context.Background(), &fileModel.TempFile{
+	if err := s.fileRepository.CreateTemp(ctx, &fileModel.TempFile{
 		FileID:     fileRecord.ID,
 		UploaderID: userid,
 		ExpireAt:   nowUTC.Add(tempFileTTL).Unix(),

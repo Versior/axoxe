@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import MusicPlayerCard from '@/components/advanced/extension/cards/MusicPlayerCard.vue'
 import { useSettingStore } from '@/stores/setting'
+import { DEFAULT_METING_ENDPOINTS } from '@/utils/meting'
 
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
@@ -71,6 +72,6 @@ describe('Music card audio source failures', () => {
     await flushPromises()
     expect(wrapper.find('audio').exists()).toBe(false)
     expect(wrapper.text()).toContain('extensionCard.musicUnavailable')
-    expect(fetchMock).toHaveBeenCalledTimes(6)
+    expect(fetchMock).toHaveBeenCalledTimes(4 + DEFAULT_METING_ENDPOINTS.length)
   })
 })

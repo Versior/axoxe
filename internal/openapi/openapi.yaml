@@ -549,7 +549,7 @@ components:
           description: "Visibility filter: true for private only, false for public only; omit for both"
           type: boolean
         search:
-          description: Substring match on Echo content
+          description: Substring match on Echo content and tag names
           type: string
         sortBy:
           description: Sort field (default created_at); cursor pagination requires created_at
@@ -564,12 +564,18 @@ components:
             - desc
           type: string
         tagIds:
-          description: Tag IDs to match; an Echo qualifies if it carries any listed tag
+          description: Tag IDs to match; controlled by tagMatch (default any)
           items:
             type: string
           type:
             - array
             - "null"
+        tagMatch:
+          description: "Tag matching mode: any (OR, default) or all (AND)"
+          enum:
+            - any
+            - all
+          type: string
       type: object
     EchoUpsertDto:
       additionalProperties: true
@@ -1053,6 +1059,34 @@ components:
         title:
           type: string
       type: object
+    MetingEndpointProbeResult:
+      additionalProperties: true
+      properties:
+        endpoint:
+          type: string
+        latency_ms:
+          format: int64
+          type: integer
+        netease:
+          $ref: "#/components/schemas/MetingPlatformProbeResult"
+        ok:
+          type: boolean
+        tencent:
+          $ref: "#/components/schemas/MetingPlatformProbeResult"
+      type: object
+    MetingPlatformProbeResult:
+      additionalProperties: true
+      properties:
+        error:
+          type: string
+        latency_ms:
+          format: int64
+          type: integer
+        ok:
+          type: boolean
+        track_name:
+          type: string
+      type: object
     ModelResultCommentSystemSetting:
       additionalProperties: true
       properties:
@@ -1395,6 +1429,22 @@ components:
           examples:
             - running
           type: string
+      type: object
+    RelatedEchosResult:
+      additionalProperties: true
+      properties:
+        backlinks:
+          items:
+            $ref: "#/components/schemas/Echo"
+          type:
+            - array
+            - "null"
+        related:
+          items:
+            $ref: "#/components/schemas/Echo"
+          type:
+            - array
+            - "null"
       type: object
     ResultAgentSetting:
       additionalProperties: true
@@ -2197,6 +2247,24 @@ components:
         msg:
           type: string
       type: object
+    ResultRelatedEchosResult:
+      additionalProperties: true
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/RelatedEchosResult"
+        error_code:
+          type: string
+        message_key:
+          type: string
+        message_params:
+          additionalProperties: {}
+          type: object
+        msg:
+          type: string
+      type: object
     ResultS3Setting:
       additionalProperties: true
       properties:
@@ -2295,6 +2363,24 @@ components:
           type: integer
         data:
           $ref: "#/components/schemas/Tag"
+        error_code:
+          type: string
+        message_key:
+          type: string
+        message_params:
+          additionalProperties: {}
+          type: object
+        msg:
+          type: string
+      type: object
+    ResultTestMetingEndpointsResult:
+      additionalProperties: true
+      properties:
+        code:
+          format: int64
+          type: integer
+        data:
+          $ref: "#/components/schemas/TestMetingEndpointsResult"
         error_code:
           type: string
         message_key:
@@ -2465,6 +2551,12 @@ components:
           type: string
         meting_api:
           type: string
+        meting_apis:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
         privacy_policy:
           type: string
         server_logo:
@@ -2499,6 +2591,12 @@ components:
           type: string
         meting_api:
           type: string
+        meting_apis:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
         privacy_policy:
           type: string
         server_logo:
@@ -2537,6 +2635,29 @@ components:
       properties:
         setting:
           $ref: "#/components/schemas/ModelSystemSetting"
+      type: object
+    TestMetingEndpointsDto:
+      additionalProperties: true
+      properties:
+        endpoints:
+          description: 待检测的 Meting 音乐解析接口地址列表
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+      required:
+        - endpoints
+      type: object
+    TestMetingEndpointsResult:
+      additionalProperties: true
+      properties:
+        results:
+          items:
+            $ref: "#/components/schemas/MetingEndpointProbeResult"
+          type:
+            - array
+            - "null"
       type: object
     UpdateCommentHotDto:
       additionalProperties: true
@@ -3618,6 +3739,43 @@ paths:
       summary: 为 Echo 添加表情反应（幂等）
       tags:
         - Reaction
+  /echo/{id}/related:
+    get:
+      operationId: echo-related
+      parameters:
+        - description: Echo ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Echo ID
+            format: uuid
+            type: string
+        - description: Maximum items per section; default 6, maximum 20
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 6
+            description: Maximum items per section; default 6, maximum 20
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultRelatedEchosResult"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+          description: Error
+      summary: 获取指定 Echo 的反向引用与相关记录
+      tags:
+        - Echo
   /embedding/reindex:
     post:
       description: 提交一次全量向量索引回填作业，起即返回（异步）。
@@ -5005,6 +5163,34 @@ paths:
         - bearerAuth:
             - admin:site
       summary: 更新系统全局设置
+      tags:
+        - Setting
+  /settings/meting/test:
+    post:
+      operationId: meting-settings-test
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TestMetingEndpointsDto"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultTestMetingEndpointsResult"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+          description: Error
+      security:
+        - bearerAuth:
+            - admin:site
+      summary: 检测音乐解析接口可用性
       tags:
         - Setting
   /snapshot/schedule:
